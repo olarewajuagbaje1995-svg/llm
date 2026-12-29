@@ -1,15 +1,20 @@
-import { cn } from '@/lib/utils'
+﻿import { cn } from '@/lib/utils'
+import { isSupabaseReady } from '@/lib/supabase'
 import { Info } from 'lucide-react'
 
 export interface MockIndicatorProps {
   message?: string
   className?: string
+  forceShow?: boolean
 }
 
 export function MockIndicator({
   message = 'Preview mode — data is mock. No backend is connected yet.',
   className,
+  forceShow = false,
 }: MockIndicatorProps) {
+  if (isSupabaseReady && !forceShow) return null
+
   return (
     <div
       className={cn(
@@ -27,9 +32,12 @@ export function MockIndicator({
 
 export interface MockBadgeProps {
   className?: string
+  forceShow?: boolean
 }
 
-export function MockBadge({ className }: MockBadgeProps) {
+export function MockBadge({ className, forceShow = false }: MockBadgeProps) {
+  if (isSupabaseReady && !forceShow) return null
+
   return (
     <span
       className={cn(
