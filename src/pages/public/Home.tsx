@@ -17,6 +17,7 @@ export function HomePage() {
   const [programmes, setProgrammes] = React.useState<{ title: string; slug: string; description: string }[]>([])
   const [loading, setLoading] = React.useState(true)
   const [source, setSource] = React.useState<'supabase' | 'mock' | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
 
   React.useEffect(() => {
     getProgrammes().then(({ programmes, source }) => {
@@ -29,12 +30,21 @@ export function HomePage() {
       )
       setSource(source.kind)
       setLoading(false)
+    }).catch((err) => {
+      setError(err instanceof Error ? err.message : 'Failed to load programmes.')
+      setLoading(false)
     })
   }, [])
 
   return (
     <div className="space-y-12">
       <MockIndicator message="Preview mode — public site content is mock until a Supabase project is linked." />
+
+      {error && (
+        <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
+      )}
 
       {/* Hero */}
       <section className="border-b border-slate-200 bg-slate-50 py-16 lg:py-24">
