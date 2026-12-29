@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { UnauthorizedPage } from '@/pages/public/Unauthorized'
+import { AdminLoginPage } from '@/pages/public/AdminLogin'
 import { PublicShell } from '@/components/shells/PublicShell'
 import { StudentShell } from '@/components/shells/StudentShell'
 import { AdminShell } from '@/components/shells/AdminShell'
@@ -93,6 +94,7 @@ export function App() {
             <Route path="faqs" element={<FAQsPage />} />
             <Route path="contact" element={<ContactPage />} />
             <Route path="unauthorized" element={<UnauthorizedPage />} />
+            <Route path="admin/login" element={<GuestOnly><AdminLoginPage /></GuestOnly>} />
             <Route path="login" element={<GuestOnly><LoginPage /></GuestOnly>} />
             <Route path="register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
             <Route path="forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />

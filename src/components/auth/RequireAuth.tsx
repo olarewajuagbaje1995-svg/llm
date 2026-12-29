@@ -84,10 +84,15 @@ export function RequireAdmin({
   )
 }
 
-export function GuestOnly({ children, redirectTo = '/student' }: { children?: React.ReactNode; redirectTo?: string }) {
+export function GuestOnly({ children, redirectTo }: { children?: React.ReactNode; redirectTo?: string }) {
   const { user, isLoading } = useAuth()
   const location = useLocation()
   if (isLoading) return null
-  if (user) return <Navigate to={redirectTo} state={{ from: location }} replace />
+  if (user) {
+    const staffRoles = ['super_administrator', 'registrar', 'academic_director', 'programme_coordinator']
+    const isStaffUser = user.roleCodes?.some((r) => staffRoles.includes(r))
+    const target = redirectTo ?? (isStaffUser ? '/admin' : '/student')
+    return <Navigate to={target} state={{ from: location }} replace />
+  }
   return <>{children}</>
 }

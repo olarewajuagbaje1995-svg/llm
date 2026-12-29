@@ -11,12 +11,15 @@ export function UnauthorizedPage() {
       <div className="space-y-2 max-w-md">
         <h1 className="text-2xl font-semibold text-slate-900">Access denied</h1>
         <p className="text-slate-600">
-          You don&apos;t have permission to view that page. Sign in with an authorized account or return home.
+          You don&apos;t have permission to view that page. Sign in with an authorized admin account or return home.
         </p>
       </div>
       <div className="flex items-center gap-3">
+        <Link to="/admin/login">
+          <Button>Admin sign in</Button>
+        </Link>
         <Link to="/login">
-          <Button>Sign in</Button>
+          <Button variant="outline">Student login</Button>
         </Link>
         <Link to="/">
           <Button variant="outline">Back to home</Button>
