@@ -17,6 +17,7 @@ export function ProgrammesPage() {
   const [programmes, setProgrammes] = React.useState<ProgrammePreview[]>([])
   const [loading, setLoading] = React.useState(true)
   const [source, setSource] = React.useState<'supabase' | 'mock' | null>(null)
+  const [error, setError] = React.useState<string | null>(null)
 
   type ProgrammePreview = { title: string; slug: string; description: string; category: string }
 
@@ -32,12 +33,21 @@ export function ProgrammesPage() {
       )
       setSource(source.kind)
       setLoading(false)
+    }).catch((err) => {
+      setError(err instanceof Error ? err.message : 'Failed to load programmes.')
+      setLoading(false)
     })
   }, [])
 
   return (
     <div className="space-y-12">
       <MockIndicator message="Preview mode — programme catalogue is mock until a Supabase project is linked." />
+
+      {error && (
+        <div className="rounded-md bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-800">
+          {error}
+        </div>
+      )}
 
       <section className="py-12">
         <div className="container px-4">
