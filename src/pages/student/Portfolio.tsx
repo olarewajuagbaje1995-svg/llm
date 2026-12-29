@@ -6,6 +6,15 @@ import { useAuth } from '@/components/auth/AuthProvider'
 import { getPortfolioItems, addPortfolioItem } from '@/lib/data'
 import { MockIndicator } from '@/components/ui/MockIndicator'
 
+function isHttpUrl(url: string): boolean {
+  try {
+    const u = new URL(url)
+    return u.protocol === 'http:' || u.protocol === 'https:'
+  } catch {
+    return false
+  }
+}
+
 export function StudentPortfolioPage() {
   const { user } = useAuth()
   const profileId = (user?.id ?? 'profile-1') as string
@@ -141,7 +150,7 @@ export function StudentPortfolioPage() {
               <div className="p-4">
                 <h4 className="font-semibold text-slate-900">{i.title}</h4>
                 {i.description && <p className="text-sm text-slate-500">{i.description}</p>}
-                {i.artifact_url && (
+                {i.artifact_url && isHttpUrl(i.artifact_url) && (
                   <a
                     href={i.artifact_url}
                     className="text-sm text-warm-600 underline hover:text-warm-700"

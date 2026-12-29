@@ -209,7 +209,7 @@ export function StudentFinalProjectPage() {
                   {project.status.charAt(0).toUpperCase() + project.status.slice(1)}
                 </Badge>
               </div>
-              {project.submission_url && (
+              {project.submission_url && isHttpUrl(project.submission_url) && (
                 <a
                   href={project.submission_url}
                   className="text-sm text-warm-600 underline hover:text-warm-700"

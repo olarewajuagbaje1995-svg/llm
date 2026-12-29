@@ -55,6 +55,9 @@ export function ProgrammeDetailPage() {
       })
       setSource(source.kind)
       setLoading(false)
+    }).catch(() => {
+      setNotFound(true)
+      setLoading(false)
     })
   }, [slug])
 
