@@ -1,0 +1,736 @@
+// Phase 2: Supabase foundation, identity and authorisation
+//
+// DRAFT / OFFLINE database type definitions.
+//
+// WARNING: These types are a local, hand-written draft. They are NOT generated
+// from a real Supabase project and MUST be regenerated (via the Supabase CLI
+// `supabase gen types typescript --project-id <ref>`) once a real Supabase
+// project is linked. Until then, the app remains in clearly labelled mock mode
+// and no remote database is provisioned or altered.
+//
+// Tables defined in supabase/migrations/:
+//   profiles, staff_profiles, roles, permissions, user_roles, audit_logs,
+//   programmes, cohorts, applications, enrolments,
+//   courses, course_versions, modules, lessons, lesson_resources,
+//   storage_buckets, storage_objects, object_versions, submission_files
+
+export type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
+
+export interface Database {
+  public: {
+    Tables: {
+      profiles: {
+        Row: {
+          id: string;
+          full_name: string | null;
+          email: string | null;
+          student_id: string | null;
+          avatar_url: string | null;
+          phone: string | null;
+          timezone: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          full_name?: string | null;
+          email?: string | null;
+          student_id?: string | null;
+          avatar_url?: string | null;
+          phone?: string | null;
+          timezone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          full_name?: string | null;
+          email?: string | null;
+          student_id?: string | null;
+          avatar_url?: string | null;
+          phone?: string | null;
+          timezone?: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      staff_profiles: {
+        Row: {
+          id: string;
+          full_name: string;
+          email: string;
+          staff_id: string;
+          role_code: string;
+          department: string | null;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id: string;
+          full_name: string;
+          email: string;
+          staff_id: string;
+          role_code: string;
+          department?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          full_name?: string;
+          email?: string;
+          staff_id?: string;
+          role_code?: string;
+          department?: string | null;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      roles: {
+        Row: {
+          id: string;
+          code: string;
+          label: string;
+          description: string | null;
+          is_system: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          label: string;
+          description?: string | null;
+          is_system?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          label?: string;
+          description?: string | null;
+          is_system?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      permissions: {
+        Row: {
+          id: string;
+          code: string;
+          label: string;
+          description: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          code: string;
+          label: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          code?: string;
+          label?: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      programmes: {
+        Row: {
+          id: string;
+          title: string;
+          slug: string;
+          description: string | null;
+          category: string | null;
+          level: string | null;
+          duration: string | null;
+          instructor: string | null;
+          price: number | null;
+          currency: string | null;
+          status: 'draft' | 'published' | 'archived';
+          thumbnail: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          slug: string;
+          description?: string | null;
+          category?: string | null;
+          level?: string | null;
+          duration?: string | null;
+          instructor?: string | null;
+          price?: number | null;
+          currency?: string | null;
+          status?: 'draft' | 'published' | 'archived';
+          thumbnail?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          slug?: string;
+          description?: string | null;
+          category?: string | null;
+          level?: string | null;
+          duration?: string | null;
+          instructor?: string | null;
+          price?: number | null;
+          currency?: string | null;
+          status?: 'draft' | 'published' | 'archived';
+          thumbnail?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      courses: {
+        Row: {
+          id: string;
+          programme_id: string;
+          title: string;
+          slug: string;
+          description: string | null;
+          status: 'draft' | 'published' | 'archived';
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          programme_id: string;
+          title: string;
+          slug: string;
+          description?: string | null;
+          status?: 'draft' | 'published' | 'archived';
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          programme_id?: string;
+          title?: string;
+          slug?: string;
+          description?: string | null;
+          status?: 'draft' | 'published' | 'archived';
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      course_versions: {
+        Row: {
+          id: string;
+          course_id: string;
+          version_number: number;
+          snapshot: Json;
+          change_log: string | null;
+          published_at: string | null;
+          created_at: string;
+          created_by: string | null;
+        };
+        Insert: {
+          id?: string;
+          course_id: string;
+          version_number: number;
+          snapshot?: Json;
+          change_log?: string | null;
+          published_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+        };
+        Update: {
+          id?: string;
+          course_id?: string;
+          version_number?: number;
+          snapshot?: Json;
+          change_log?: string | null;
+          published_at?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+        };
+      };
+      modules: {
+        Row: {
+          id: string;
+          course_id: string;
+          title: string;
+          position: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          course_id: string;
+          title: string;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          course_id?: string;
+          title?: string;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      lessons: {
+        Row: {
+          id: string;
+          module_id: string;
+          title: string;
+          slug: string;
+          lesson_type: 'video' | 'rich_text' | 'pdf' | 'slide' | 'audio' | 'image' | 'external_link';
+          content: Json;
+          duration_minutes: number | null;
+          position: number;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          module_id: string;
+          title: string;
+          slug: string;
+          lesson_type: 'video' | 'rich_text' | 'pdf' | 'slide' | 'audio' | 'image' | 'external_link';
+          content?: Json;
+          duration_minutes?: number | null;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          module_id?: string;
+          title?: string;
+          slug?: string;
+          lesson_type?: 'video' | 'rich_text' | 'pdf' | 'slide' | 'audio' | 'image' | 'external_link';
+          content?: Json;
+          duration_minutes?: number | null;
+          position?: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      lesson_resources: {
+        Row: {
+          id: string;
+          lesson_id: string;
+          title: string;
+          resource_type: 'pdf' | 'slide' | 'image' | 'audio' | 'external_link';
+          url: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          lesson_id: string;
+          title: string;
+          resource_type: 'pdf' | 'slide' | 'image' | 'audio' | 'external_link';
+          url: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          lesson_id?: string;
+          title?: string;
+          resource_type?: 'pdf' | 'slide' | 'image' | 'audio' | 'external_link';
+          url?: string;
+          created_at?: string;
+        };
+      };
+      user_roles: {
+        Row: {
+          id: string;
+          profile_id: string;
+          role_id: string;
+          assigned_by: string | null;
+          assigned_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          role_id: string;
+          assigned_by?: string | null;
+          assigned_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          role_id?: string;
+          assigned_by?: string | null;
+          assigned_at?: string;
+        };
+      };
+      cohorts: {
+        Row: {
+          id: string;
+          programme_id: string;
+          name: string;
+          slug: string;
+          start_date: string;
+          end_date: string | null;
+          capacity: number | null;
+          status: 'open' | 'closed' | 'archived';
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          programme_id: string;
+          name: string;
+          slug: string;
+          start_date: string;
+          end_date?: string | null;
+          capacity?: number | null;
+          status?: 'open' | 'closed' | 'archived';
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          programme_id?: string;
+          name?: string;
+          slug?: string;
+          start_date?: string;
+          end_date?: string | null;
+          capacity?: number | null;
+          status?: 'open' | 'closed' | 'archived';
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      applications: {
+        Row: {
+          id: string;
+          profile_id: string;
+          programme_id: string;
+          cohort_id: string | null;
+          reference: string;
+          status: 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'withdrawn';
+          personal_statement: string | null;
+          cv_url: string | null;
+          submitted_at: string;
+          reviewed_by: string | null;
+          reviewed_at: string | null;
+          review_notes: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          programme_id: string;
+          cohort_id?: string | null;
+          reference?: string;
+          status?: 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'withdrawn';
+          personal_statement?: string | null;
+          cv_url?: string | null;
+          submitted_at?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          programme_id?: string;
+          cohort_id?: string | null;
+          reference?: string;
+          status?: 'submitted' | 'under_review' | 'accepted' | 'rejected' | 'withdrawn';
+          personal_statement?: string | null;
+          cv_url?: string | null;
+          submitted_at?: string;
+          reviewed_by?: string | null;
+          reviewed_at?: string | null;
+          review_notes?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      enrolments: {
+        Row: {
+          id: string;
+          profile_id: string;
+          programme_id: string;
+          cohort_id: string;
+          application_id: string | null;
+          student_id: string;
+          enrolment_reference: string;
+          status: 'active' | 'suspended' | 'completed' | 'withdrawn' | 'refunded';
+          enrolled_at: string;
+          completed_at: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          profile_id: string;
+          programme_id: string;
+          cohort_id: string;
+          application_id?: string | null;
+          student_id?: string;
+          enrolment_reference?: string;
+          status?: 'active' | 'suspended' | 'completed' | 'withdrawn' | 'refunded';
+          enrolled_at?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          profile_id?: string;
+          programme_id?: string;
+          cohort_id?: string;
+          application_id?: string | null;
+          student_id?: string;
+          enrolment_reference?: string;
+          status?: 'active' | 'suspended' | 'completed' | 'withdrawn' | 'refunded';
+          enrolled_at?: string;
+          completed_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      audit_logs: {
+        Row: {
+          id: string;
+          actor_id: string | null;
+          action: string;
+          target_table: string | null;
+          target_id: string | null;
+          metadata: Json | null;
+          ip_address: string | null;
+          user_agent: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          actor_id?: string | null;
+          action: string;
+          target_table?: string | null;
+          target_id?: string | null;
+          metadata?: Json | null;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          actor_id?: string | null;
+          action?: string;
+          target_table?: string | null;
+          target_id?: string | null;
+          metadata?: Json | null;
+          ip_address?: string | null;
+          user_agent?: string | null;
+          created_at?: string;
+        };
+      };
+      storage_buckets: {
+        Row: {
+          id: string;
+          bucket: string;
+          purpose: 'course_resources' | 'learner_submissions' | 'thumbnails_captions';
+          allowed_mime_types: string[];
+          max_file_size_bytes: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          bucket: string;
+          purpose: 'course_resources' | 'learner_submissions' | 'thumbnails_captions';
+          allowed_mime_types?: string[];
+          max_file_size_bytes?: number;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          bucket?: string;
+          purpose?: 'course_resources' | 'learner_submissions' | 'thumbnails_captions';
+          allowed_mime_types?: string[];
+          max_file_size_bytes?: number;
+          created_at?: string;
+        };
+      };
+      storage_objects: {
+        Row: {
+          id: string;
+          bucket_id: string;
+          resource_id: string | null;
+          object_name: string;
+          original_file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          checksum: string;
+          uploaded_by: string | null;
+          created_at: string;
+          updated_at: string;
+          latest_version_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          bucket_id: string;
+          resource_id?: string | null;
+          object_name: string;
+          original_file_name: string;
+          mime_type: string;
+          size_bytes: number;
+          checksum: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          latest_version_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          bucket_id?: string;
+          resource_id?: string | null;
+          object_name?: string;
+          original_file_name: string;
+          mime_type?: string;
+          size_bytes?: number;
+          checksum?: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+          updated_at?: string;
+          latest_version_id?: string | null;
+        };
+      };
+      object_versions: {
+        Row: {
+          id: string;
+          object_id: string;
+          version_number: number;
+          bucket_id: string;
+          object_name: string;
+          mime_type: string;
+          size_bytes: number;
+          checksum: string;
+          storage_path: string;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          object_id: string;
+          version_number: number;
+          bucket_id: string;
+          object_name: string;
+          mime_type: string;
+          size_bytes: number;
+          checksum: string;
+          storage_path: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          object_id?: string;
+          version_number?: number;
+          bucket_id?: string;
+          object_name?: string;
+          mime_type?: string;
+          size_bytes?: number;
+          checksum?: string;
+          storage_path?: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+      };
+      submission_files: {
+        Row: {
+          id: string;
+          submission_id: string;
+          object_id: string;
+          uploaded_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          submission_id: string;
+          object_id: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          submission_id?: string;
+          object_id?: string;
+          uploaded_by?: string | null;
+          created_at?: string;
+        };
+      };
+    };
+    Views: {
+      [_ in never]: never;
+    };
+    Functions: {
+      current_user_role_codes: {
+        Args: Record<PropertyKey, never>;
+        Returns: string[];
+      };
+      is_my_profile: {
+        Args: { profile_id: string };
+        Returns: boolean;
+      };
+      can_manage_audit_logs: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      cohort_is_open: {
+        Args: { cohort_id: string };
+        Returns: boolean;
+      };
+      application_can_review: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      enrolment_is_active_for_student: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      programme_is_published: {
+        Args: { programme_id: string };
+        Returns: boolean;
+      };
+      course_is_published: {
+        Args: { course_id: string };
+        Returns: boolean;
+      };
+      course_latest_published_version: {
+        Args: { course_id: string };
+        Returns: number;
+      };
+      module_is_published: {
+        Args: { module_id: string };
+        Returns: boolean;
+      };
+      lesson_is_published: {
+        Args: { lesson_id: string };
+        Returns: boolean;
+      };
+      object_is_entitled: {
+        Args: { object_id: string };
+        Returns: boolean;
+      };
+    };
+    Enums: {
+      [_ in never]: never;
+    };
+    CompositeTypes: {
+      [_ in never]: never;
+    };
+  };
+}

@@ -70,9 +70,33 @@ All sources below were opened and read. Sources are recorded with title, organis
 - **Source:** Various LMS dashboard UI galleries (Dribbble, Figma Community, MadeGoodDesigns, Behance) — listed as visual inspiration only, not opened in detail, not copied.
 - **Decision affected:** Phase 1 visual design direction — premium institutional SaaS, not a copy of any single product.
 
+## 6. WCAG 2.2 AA accessibility
+
+- **Source:** W3C WCAG 2.2 Quick Reference
+- **URL:** https://www.w3.org/WAI/WCAG22/quickref/
+- **Date accessed:** 2026-12-29
+- **Key findings:**
+  - 1.4.3 Contrast (Minimum): text ≥ 4.5:1; large text (18pt+/14pt+ bold) ≥ 3:1.
+  - 1.4.11 Non-text Contrast: UI components/graphical objects ≥ 3:1 against adjacent colors.
+  - 2.4.7 Focus Visible: keyboard-operable interfaces need a visible focus indicator.
+  - 2.5.5 Target Size (Enhanced): targets ≥ 44×44 CSS px (2.5.8 Target Size Minimum is Level A).
+  - 2.4.3 Focus Order: focusable components receive focus in a meaningful order.
+  - 2.4.6 Headings and Labels: headings/labels describe topic or purpose.
+  - 3.3.1 Error Identification: input errors detected and identified in text.
+  - 3.3.2 Labels or Instructions: labels/instructions for user input.
+  - 2.3.3 Animation from Interactions: motion animation can be disabled unless essential.
+- **Decision affected:** Phase 1 design system — contrast ratios, focus rings, target sizes, labels, reduced motion.
+
+## Tailwind CSS configuration
+
+- **Source:** Tailwind CSS Docs
+- **URL:** https://tailwindcss.com/docs
+- **Date accessed:** 2026-12-29
+- **Key findings:** `tailwind.config.js` structure (content, theme.extend, plugins), arbitrary values, how to extend colors/spacing/typography/radius without overriding defaults.
+- **Decision affected:** Phase 1 Tailwind design-token setup.
+
 ## Sources NOT yet opened (planned, not claimed)
 
-- Flutterwave official docs (payment initiation, verification, webhook signatures, test mode, idempotency) — required before Phase 14.
-- Video provider docs (Supabase Storage vs a dedicated streaming provider) — required before Phase 6 video decision.
-- WCAG 2.2 AA — required for accessibility work in Phase 1 and Phase 16.
+- Flutterwave official docs — required before Phase 14.
+- Video provider docs — required before Phase 6.
 - Certificate/PDF/QR libraries — required before Phase 13.

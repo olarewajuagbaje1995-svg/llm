@@ -1,6 +1,10 @@
 # IDPPAG Academy — Database Schema (Draft, Phase 0)
 
-> Status: Draft. No migrations or schema exist yet. No Supabase project is provisioned. This is a planning inventory derived from the spec's cross-phase data model checklist, NOT permission to create every table blindly.
+> Status: Draft (Phase 2). Migrations for `profiles`, `staff_profiles`, `roles`,
+> `permissions`, `user_roles`, and `audit_logs` have been authored locally under
+> `supabase/migrations/`. No Supabase project is provisioned and no migrations
+> have been applied to a remote database. All tables are draft/offline until a
+> real Supabase project is linked.
 
 ## Likely domains (from spec)
 
@@ -31,17 +35,28 @@
 - Private storage buckets; signed URLs for restricted files.
 - Never store large video binaries in database rows.
 
-## Business invariants to enforce
+## Phase 2 migrations (authored, not applied)
 
-- An enrolment links a student to the relevant programme/course/cohort.
-- A student cannot access paid content without valid access entitlement.
-- A published scenario assessment has exactly three active scenarios.
-- A student has one selected scenario per assessment attempt.
-- A passed assessment creates at most one portfolio item for the relevant pass.
-- Original challenge deadlines are preserved; extensions are separate approved records.
-- Only authorised assessors can record final project decisions.
-- A certificate is issued only once per qualifying enrolment/award unless a controlled replacement process is used.
-- Payment confirmation is verified and idempotent.
-- Published course changes do not silently alter historical assessment evidence.
+The following forward-only migrations exist under `supabase/migrations/`:
 
-> No migrations have been written or applied. All schema work will be done per phase, one migration at a time, once a Supabase project is available or local dev tooling is set up.
+| Migration | Table | Linked to auth.users | RLS |
+|---|---|---|---|
+| `0001_create_roles.sql` | `public.roles` | No | Enabled, deny-by-default |
+| `0002_create_permissions.sql` | `public.permissions` | No | Enabled, deny-by-default |
+| `0003_create_profiles.sql` | `public.profiles` | Yes (`profiles.id → auth.users.id`) | Enabled, per-op policies |
+| `0004_create_staff_profiles.sql` | `public.staff_profiles` | Yes (`staff_profiles.id → auth.users.id`) | Enabled, per-op policies |
+| `0005_create_user_roles.sql` | `public.user_roles` | Yes (via `profiles`) | Enabled, per-op policies |
+| `0006_create_audit_logs.sql` | `public.audit_logs` | Yes (`audit_logs.actor_id → auth.users.id`) | Enabled, append-only |
+
+Each migration includes: UUID primary keys, foreign keys with `on delete cascade`, constraints, indexes, `created_at`/`updated_at` timestamps, `comment` annotations, `enable row level security`, explicit `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies, and non-recursive helper functions with a fixed `search_path` (`public, pg_temp`).
+
+Helper functions:
+- `public.current_user_role_codes()` → `setof text` — role codes for `auth.uid()`
+- `public.is_my_profile(profile_id uuid)` → `boolean`
+- `public.can_manage_audit_logs()` → `boolean`
+
+## Typed database definitions
+
+A draft, hand-written type surface lives in `src/lib/database.ts` (`Database` interface). It is NOT generated from a real Supabase project and must be regenerated via the Supabase CLI once a project is linked.
+
+> No migrations have been written or applied to any remote/production database. All schema work is local and offline until a Supabase project is linked.
