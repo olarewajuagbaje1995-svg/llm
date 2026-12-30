@@ -34,12 +34,14 @@ export function RequireRole({
   fallback?: string
 }) {
   const { user, isLoading } = useAuth()
+  const location = useLocation()
   if (isLoading) return null
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
   if (!roleMatcher(roles)(user)) return <Navigate to={fallback} replace />
   return <>{children}</>
 }
 
-export function RequireStudent({ children, fallback = '/login' }: { children?: React.ReactNode; fallback?: string }) {
+export function RequireStudent({ children, fallback = '/unauthorized' }: { children?: React.ReactNode; fallback?: string }) {
   return (
     <RequireRole roles={['student']} fallback={fallback}>
       {children}

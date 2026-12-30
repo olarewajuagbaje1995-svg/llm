@@ -44,10 +44,6 @@ export function PreviewPage({
         {actions && <div className="flex items-center gap-3">{actions}</div>}
       </div>
       <MockIndicator message="Preview mode — content is mock. No backend is connected yet." />
-      <div className="text-slate-500 text-sm italic">
-        This is a Phase 1 design preview. Real content and behaviour come from
-        the connected Supabase backend in later phases.
-      </div>
       <div className="border border-slate-200 rounded-xl bg-slate-50 p-6 min-h-[200px]">
         {childrenPlaceholder()}
       </div>

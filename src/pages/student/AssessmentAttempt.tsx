@@ -3,7 +3,9 @@ import { useParams, useNavigate } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
+import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/components/auth/AuthProvider'
+import { PageHeader, PageLayout } from '@/components/layouts'
 import {
   getAssessments,
   getAssessmentScenarios,
@@ -167,77 +169,84 @@ export function StudentAssessmentAttemptPage() {
   const alreadyCompleted = attempt.completed_at != null || result != null
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            {assessment.title}
-          </h1>
-          <p className="text-sm text-slate-500">
-            Attempt {attempt.attempt_number} · Pass threshold: {threshold}%
-          </p>
-        </div>
-        <Button onClick={() => navigate(`/student/assessments`)} size="sm">
-          Back to assessments
-        </Button>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Assessment"
+        title={assessment.title}
+        description={`Attempt ${attempt.attempt_number} · Pass threshold: ${threshold}%`}
+        actions={
+          <Button
+            onClick={() => navigate(`/student/assessments`)}
+            size="sm"
+            variant="outline"
+          >
+            Back to assessments
+          </Button>
+        }
+      />
 
-      {error && <Badge variant="error">{error}</Badge>}
+      <section className="animate-slide-up space-y-8">
+        {error && <Badge variant="error" className="shrink-0">{error}</Badge>}
 
-      {alreadyCompleted && result && (
-        <Card className="border-slate-200">
-          <div className="p-4">
-            <div className="flex items-center gap-3 mb-2">
-              <Badge variant={result.passed ? 'success' : 'error'}>
-                {result.passed ? 'Passed' : 'Not passed'}
-              </Badge>
-              <span className="text-sm font-semibold text-slate-900">
-                Score: {result.scorePct}%
-              </span>
-            </div>
-            <p className="text-sm text-slate-500">
-              {result.passed
-                ? 'You passed this assessment.'
-                : `You scored below the ${threshold}% threshold. You may retry.`}
-            </p>
-          </div>
-        </Card>
-      )}
-
-      {!alreadyCompleted && (
-        <form onSubmit={(e) => { e.preventDefault(); handleSubmit() }} className="space-y-4">
-          {scenarios.map((s) => (
-            <Card key={s.id} className="p-4 border-slate-100">
-              <div className="flex items-start gap-2 mb-2">
-                <span className="shrink-0 text-sm font-semibold text-slate-900">
-                  {s.position}
+        {alreadyCompleted && result && (
+          <Card className="border-slate-200">
+            <div className="p-4">
+              <div className="flex items-center gap-3 mb-2">
+                <Badge variant={result.passed ? 'success' : 'error'}>
+                  {result.passed ? 'Passed' : 'Not passed'}
+                </Badge>
+                <span className="text-sm font-semibold text-navy-900">
+                  Score: {result.scorePct}%
                 </span>
-                <div>
-                  <h4 className="font-semibold text-slate-900">{s.title}</h4>
-                  <p className="text-sm text-slate-500">{s.prompt}</p>
-                </div>
               </div>
-              <input
-                type="text"
-                defaultValue={answers[s.id] ?? ''}
-                onChange={(e) => handleAnswerChange(s.id, e.target.value)}
-                className="w-full rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
-                placeholder="Type your answer…"
-              />
-            </Card>
-          ))}
-          <div className="flex items-center justify-between">
-            <Badge variant="secondary">
-              {scenarios.length} scenario{scenarios.length !== 1 ? 's' : ''}
-            </Badge>
-            <Button type="submit" disabled={submitting}>
-              {submitting ? 'Submitting…' : 'Submit assessment'}
-            </Button>
-          </div>
-        </form>
-      )}
+              <p className="text-sm text-slate-500">
+                {result.passed
+                  ? 'You passed this assessment.'
+                  : `You scored below the ${threshold}% threshold. You may retry.`}
+              </p>
+            </div>
+          </Card>
+        )}
 
-      <MockIndicator message="Preview mode — assessment data is mock." />
-    </div>
+        {!alreadyCompleted && (
+          <form
+            onSubmit={(e) => { e.preventDefault(); handleSubmit() }}
+            className="space-y-6"
+          >
+            {scenarios.map((s) => (
+              <Card key={s.id} className="p-4 border-slate-100">
+                <div className="flex items-start gap-2 mb-2">
+                  <span className="shrink-0 text-sm font-semibold text-navy-900">
+                    {s.position}
+                  </span>
+                  <div>
+                    <h4 className="font-semibold text-navy-900">{s.title}</h4>
+                    <p className="text-sm text-slate-500">{s.prompt}</p>
+                  </div>
+                </div>
+                <Input
+                  type="text"
+                  defaultValue={answers[s.id] ?? ''}
+                  onChange={(e) => handleAnswerChange(s.id, e.target.value)}
+                  label={`Answer for ${s.title}`}
+                  placeholder="Type your answer…"
+                  className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-slate-900 placeholder-slate-400 focus:ring-2 focus:ring-warm-500 focus:border-transparent"
+                />
+              </Card>
+            ))}
+            <div className="flex items-center justify-between">
+              <Badge variant="secondary">
+                {scenarios.length} scenario{scenarios.length !== 1 ? 's' : ''}
+              </Badge>
+              <Button type="submit" disabled={submitting}>
+                {submitting ? 'Submitting…' : 'Submit assessment'}
+              </Button>
+            </div>
+          </form>
+        )}
+
+        <MockIndicator message="Preview mode — assessment data is mock." />
+      </section>
+    </PageLayout>
   )
 }

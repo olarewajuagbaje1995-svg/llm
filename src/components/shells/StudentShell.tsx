@@ -19,7 +19,6 @@ import {
   X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { MockIndicator } from '@/components/ui/MockIndicator'
 
 const NAV_ITEMS = [
   { label: 'Overview', href: '/student', icon: LayoutDashboard },
@@ -40,6 +39,14 @@ const NAV_ITEMS = [
   { label: 'My Profile', href: '/student/profile', icon: User },
 ]
 
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+    isActive
+      ? 'bg-warm-50 text-navy-900'
+      : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900'
+  )
+
 export interface StudentShellProps {
   children?: React.ReactNode
 }
@@ -48,7 +55,6 @@ export function StudentShell({ children }: StudentShellProps) {
   const { pathname } = useLocation()
   const [sidebarOpen, setSidebarOpen] = React.useState(false)
 
-  // Close the mobile drawer and return to the top on every page change
   React.useEffect(() => {
     setSidebarOpen(false)
     window.scrollTo(0, 0)
@@ -62,94 +68,77 @@ export function StudentShell({ children }: StudentShellProps) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [])
 
+  // Sizes in [brackets] work even if the Tailwind spacing scale is customised
   return (
-    <div className="min-h-screen text-slate-900">
-      {/* Top bar */}
-      <header className="fixed inset-x-0 top-0 z-40 h-14 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="flex h-full items-center justify-between gap-3 px-4">
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="inline-flex items-center justify-center rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden"
-              onClick={() => setSidebarOpen(true)}
-              aria-expanded={sidebarOpen}
-              aria-label="Open navigation"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <Link to="/student" className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-md bg-warm-500 text-xs font-bold text-white">
-                ID
-              </span>
-              <span className="hidden font-semibold text-navy-900 sm:inline">IDPPAG LEARN</span>
-            </Link>
-          </div>
+    <div className="min-h-screen bg-background text-slate-900">
+      <header className="fixed inset-x-0 top-0 z-30 flex h-[56px] items-center justify-between border-b border-slate-200 bg-white px-4">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            className="rounded-md p-2 text-slate-600 hover:bg-slate-100 md:hidden"
+            onClick={() => setSidebarOpen(true)}
+            aria-expanded={sidebarOpen}
+            aria-label="Open navigation"
+          >
+            <Menu size={20} />
+          </button>
+          <Link to="/student" className="flex items-center gap-2">
+            <span className="flex h-[28px] w-[28px] items-center justify-center rounded-md bg-navy-900 text-xs font-bold text-white">
+              ID
+            </span>
+            <span className="hidden font-semibold text-navy-900 sm:inline">IDPPAG LEARN</span>
+          </Link>
+        </div>
 
-          <div className="flex items-center gap-4 text-sm font-medium text-slate-600">
-            <Link to="/student/support" className="hover:text-warm-600">
-              Support
-            </Link>
-            <Link
-              to="/student/profile"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300"
-              aria-label="My profile"
-            >
-              <User className="h-4 w-4" />
-            </Link>
-          </div>
+        <div className="flex items-center gap-4 text-sm font-medium text-slate-600">
+          <Link to="/student/support" className="hover:text-navy-900">
+            Support
+          </Link>
+          <Link
+            to="/student/profile"
+            className="flex h-[32px] w-[32px] items-center justify-center rounded-full bg-slate-200 hover:bg-slate-300"
+            aria-label="My profile"
+          >
+            <User size={16} />
+          </Link>
         </div>
       </header>
 
-      {/* Sidebar: drawer on mobile, fixed column below the top bar on desktop */}
+      {/* Drawer on mobile, fixed column below the top bar on desktop */}
       <aside
         className={cn(
-          'fixed bottom-0 left-0 top-0 z-50 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-300',
-          'md:visible md:top-14 md:z-30 md:translate-x-0',
+          'fixed bottom-0 left-0 top-0 z-50 flex w-[256px] flex-col border-r border-slate-200 bg-white transition-transform duration-300',
+          'md:visible md:top-[56px] md:z-20 md:translate-x-0',
           sidebarOpen ? 'visible translate-x-0' : 'invisible -translate-x-full'
         )}
+        aria-label="Student navigation"
       >
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-slate-100 px-6">
-          <span className="font-semibold">My learning</span>
+        <div className="flex h-[56px] shrink-0 items-center justify-between border-b border-slate-100 px-6">
+          <span className="font-semibold text-navy-900">My learning</span>
           <button
             type="button"
             className="rounded-md p-2 text-slate-500 hover:bg-slate-100 md:hidden"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close navigation"
           >
-            <X className="h-5 w-5" />
+            <X size={20} />
           </button>
         </div>
 
-        <nav aria-label="Student" className="flex-1 space-y-1 overflow-y-auto px-4 py-3">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-3">
           {NAV_ITEMS.map(({ label, href, icon: Icon }) => (
-            <NavLink
-              key={href}
-              to={href}
-              end={href === '/student'}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  isActive
-                    ? 'bg-warm-50 text-warm-700'
-                    : 'text-slate-600 hover:bg-slate-50 hover:text-warm-600'
-                )
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" />
+            <NavLink key={href} to={href} end={href === '/student'} className={linkClass}>
+              <Icon size={16} className="shrink-0" />
               {label}
             </NavLink>
           ))}
         </nav>
-
-        <div className="border-t border-slate-100 p-4">
-          <MockIndicator message="Preview mode — student data is mock." />
-        </div>
       </aside>
 
-      {/* Page content */}
-      <main className="pb-8 pt-14 md:pl-64">
-        {/* Renders a passed-in page, or the matched nested route */}
-        <div className="container py-6">{children ?? <Outlet />}</div>
+      <main className="min-w-0 pb-8 pt-[56px] md:pl-[256px]">
+        <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+          {children ?? <Outlet />}
+        </div>
       </main>
 
       {sidebarOpen && (

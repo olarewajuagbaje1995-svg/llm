@@ -12,6 +12,7 @@ import {
   Volume2,
   Image,
 } from 'lucide-react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Input'
@@ -318,29 +319,31 @@ export function AdminModulesPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Modules &amp; Lessons" title="Loading modules…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Modules &amp; Lessons</h1>
-          <p className="text-sm text-slate-500">
-            Build course structures. Use arrow keys to reorder modules and lessons.
-          </p>
-        </div>
-        <Button
-          onClick={openModuleCreate}
-          leftIcon={<Plus className="h-4 w-4" />}
-          disabled={saving || !selectedCourseId}
-        >
-          New module
-        </Button>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Modules &amp; Lessons"
+        title="Modules &amp; Lessons"
+        description="Build course structures. Use arrow keys to reorder modules and lessons."
+        actions={
+          <Button
+            onClick={openModuleCreate}
+            leftIcon={<Plus className="h-4 w-4" />}
+            disabled={saving || !selectedCourseId}
+          >
+            New module
+          </Button>
+        }
+      />
 
       {error && <Alert variant="error" title="Error" onDismiss={() => setError(null)}>{error}</Alert>}
 
@@ -385,7 +388,7 @@ export function AdminModulesPage() {
                       <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-500 shrink-0">
                         <span className="text-sm font-medium">{module.position + 1}</span>
                       </div>
-                      <h3 className="font-semibold text-slate-900 truncate min-w-0">
+                      <h3 className="font-semibold text-navy-900 truncate min-w-0">
                         {module.title}
                       </h3>
                     </div>
@@ -467,7 +470,7 @@ export function AdminModulesPage() {
                                 </div>
                                 <div className="min-w-0">
                                   <div className="flex items-center gap-2">
-                                    <h4 className="font-medium text-slate-900 truncate min-w-0">
+                                    <h4 className="font-medium text-navy-900 truncate min-w-0">
                                       {lesson.title}
                                     </h4>
                                     <Badge variant="default" className="ml-1">
@@ -655,6 +658,6 @@ export function AdminModulesPage() {
           </div>
         </form>
       </Dialog>
-    </div>
+    </PageLayout>
   )
 }

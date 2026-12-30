@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Plus, Trash2, Edit2 } from 'lucide-react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Badge, Alert } from '@/components/ui/Badge'
@@ -262,25 +263,27 @@ export function AdminChallengesPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading challenges…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Challenges" title="Loading challenges…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading challenges…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Challenges</h1>
-          <p className="text-sm text-slate-500">
-            Manage 30-day challenges and their daily tasks.
-          </p>
-        </div>
-        <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
-          New challenge
-        </Button>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Challenges"
+        title="Challenges"
+        description="Manage 30-day challenges and their daily tasks."
+        actions={
+          <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
+            New challenge
+          </Button>
+        }
+      />
 
       {error && (
         <Alert variant="error" title="Error" onDismiss={() => setError(null)}>
@@ -298,7 +301,7 @@ export function AdminChallengesPage() {
             <Card key={challenge.id} className="hover:shadow-md transition-shadow cursor-pointer" onClick={() => loadTasks(challenge)}>
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <h3 className="font-semibold text-slate-900">{challenge.title}</h3>
+                  <h3 className="font-semibold text-navy-900">{challenge.title}</h3>
                   <p className="text-xs text-slate-500 truncate max-w-[220px]">
                     Challenge {challenge.duration_days}-day
                   </p>
@@ -353,7 +356,7 @@ export function AdminChallengesPage() {
         <section className="border-t border-slate-200 pt-8">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold text-slate-900">
+              <h2 className="text-lg font-semibold text-navy-900">
                 Tasks — {selectedChallenge.title}
               </h2>
               <p className="text-sm text-slate-500">
@@ -559,6 +562,6 @@ export function AdminChallengesPage() {
       </Dialog>
 
       <MockIndicator message="Preview mode — challenge data is mock." />
-    </div>
+    </PageLayout>
   )
 }

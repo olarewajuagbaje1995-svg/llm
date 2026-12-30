@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Plus, Trash2, Save } from 'lucide-react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Button } from '@/components/ui/Button'
 import { Input, Textarea } from '@/components/ui/Input'
 import { Badge, Alert } from '@/components/ui/Badge'
@@ -170,25 +171,27 @@ export function AdminCohortsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading cohorts…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Cohorts" title="Loading cohorts…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading cohorts…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Cohorts</h1>
-          <p className="text-sm text-slate-500">
-            Manage student cohorts, schedules and capacity.
-          </p>
-        </div>
-        <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
-          New cohort
-        </Button>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Cohorts"
+        title="Cohorts"
+        description="Manage student cohorts, schedules and capacity."
+        actions={
+          <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
+            New cohort
+          </Button>
+        }
+      />
 
       {error && (
         <Alert variant="error" title="Error" onDismiss={() => setError(null)}>
@@ -206,7 +209,7 @@ export function AdminCohortsPage() {
             <Card key={cohort.id} className="hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <h3 className="font-semibold text-slate-900">{cohort.name}</h3>
+                  <h3 className="font-semibold text-navy-900">{cohort.name}</h3>
                   <p className="text-xs text-slate-500 truncate max-w-[220px]">{cohort.slug}</p>
                 </div>
                 <div className="flex gap-1">
@@ -352,7 +355,7 @@ export function AdminCohortsPage() {
       </Dialog>
 
       <MockIndicator message="Preview mode — cohort data is mock." />
-    </div>
+    </PageLayout>
   )
 }
 

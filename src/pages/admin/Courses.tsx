@@ -1,5 +1,6 @@
 import * as React from 'react'
 import { Plus, Trash2, Save } from 'lucide-react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Badge, Alert } from '@/components/ui/Badge'
@@ -125,25 +126,27 @@ export function AdminCoursesPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading courses…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Courses" title="Loading courses…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading courses…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Courses</h1>
-          <p className="text-sm text-slate-500">
-            Create and manage courses within programmes.
-          </p>
-        </div>
-        <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
-          New course
-        </Button>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Courses"
+        title="Courses"
+        description="Create and manage courses within programmes."
+        actions={
+          <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
+            New course
+          </Button>
+        }
+      />
 
       {error && (
         <Alert variant="error" title="Error" onDismiss={() => setError(null)}>
@@ -161,7 +164,7 @@ export function AdminCoursesPage() {
             <Card key={course.id} className="hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-3 mb-3">
                 <div>
-                  <h3 className="font-semibold text-slate-900">{course.title}</h3>
+                  <h3 className="font-semibold text-navy-900">{course.title}</h3>
                   <p className="text-xs text-slate-500 truncate max-w-[220px]">
                     {course.slug}
                   </p>
@@ -254,6 +257,6 @@ export function AdminCoursesPage() {
           </div>
         </form>
       </Dialog>
-    </div>
+    </PageLayout>
   )
 }

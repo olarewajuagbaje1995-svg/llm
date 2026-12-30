@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 export interface ButtonProps
   extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link'
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'link' | 'outline'
   size?: 'sm' | 'md' | 'lg'
   isLoading?: boolean
   leftIcon?: React.ReactNode
@@ -24,17 +24,19 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     children,
     ...props
   }, ref) {
-    const base = 'inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:ring-2 focus-visible:ring-warm-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
+    const base = 'inline-flex items-center justify-center rounded-md font-medium transition-colors focus-visible:ring-2 focus-visible:ring-gold-500 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50'
     const variants = {
-      primary: 'bg-warm-500 text-white hover:bg-warm-600 active:bg-warm-700',
+      primary: 'bg-gold-500 text-white hover:bg-gold-600 active:bg-gold-700',
       secondary:
         'bg-slate-200 text-slate-900 hover:bg-slate-300 active:bg-slate-400',
       ghost:
         'bg-transparent text-slate-700 hover:bg-slate-100 active:bg-slate-200',
+      outline:
+        'border border-slate-200 bg-transparent text-slate-900 hover:bg-slate-50 active:bg-slate-100',
       danger:
         'bg-error text-white hover:bg-error-dark active:bg-error-dark',
       link:
-        'bg-transparent text-warm-600 underline underline-offset-4 hover:text-warm-700',
+        'bg-transparent text-gold-600 underline underline-offset-4 hover:text-gold-700',
     }
     const sizes = {
       sm: 'h-8 px-3 text-sm',

@@ -20,7 +20,6 @@ import {
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { cn } from '@/lib/utils'
-import { MockIndicator } from '@/components/ui/MockIndicator'
 import { MOCK_ADMIN_NAV } from '@/mock/data'
 
 const ICONS: Record<string, React.ElementType> = {
@@ -111,7 +110,7 @@ export function AdminShell() {
           <nav className="flex-grow overflow-y-auto px-3 space-y-1" aria-label="Main">
             {MOCK_ADMIN_NAV.map((group) => (
               <div key={group.group} className="px-2 pt-2 pb-1">
-                <h3 className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-2">
+                <h3 className="text-[10px] font-bold uppercase tracking-widest text-warm-600 mb-2">
                   {group.group}
                 </h3>
                 {group.items.map((item) => {
@@ -124,8 +123,8 @@ export function AdminShell() {
                         cn(
                           'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
                           isActive
-                            ? 'bg-warm-50 text-warm-700 shadow-sm'
-                            : 'text-slate-600 hover:bg-slate-50 hover:text-warm-600'
+                            ? 'bg-warm-50 text-navy-900'
+                            : 'text-slate-600 hover:bg-slate-50 hover:text-navy-900'
                         )
                       }
                       end={item.label === 'Dashboard'}
@@ -138,9 +137,7 @@ export function AdminShell() {
               </div>
             ))}
           </nav>
-          <div className="border-t border-slate-100 p-4">
-            <MockIndicator message="Preview mode — admin data is mock." />
-          </div>
+          <div className="border-t border-slate-100 p-4" />
         </div>
       </aside>
 
@@ -170,7 +167,7 @@ export function AdminShell() {
           </nav>
           <div className="flex items-center justify-between mb-8">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-semibold tracking-tight text-navy-900">
                 {breadcrumbs[breadcrumbs.length - 1]?.label || 'Dashboard'}
               </h1>
               <p className="text-sm text-slate-500">

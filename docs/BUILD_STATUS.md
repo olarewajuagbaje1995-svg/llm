@@ -4,25 +4,40 @@ Status key: NOT STARTED / IN PROGRESS / BLOCKED / COMPLETE / VERIFIED
 ("Complete" = implemented; "VERIFIED" = acceptance gate passed and tests run.)
 
 | Phase | Name | Status | Notes |
-|---|---|---|---|
-| 0 | Repository and environment audit | COMPLETE | Audit report written; research log written; no destructive changes |
-| 1 | Design system and application shell | VERIFIED | React + TS + Vite + Tailwind design system; accessible UI primitives; Public/Student/Admin shells; all pages wired in App.tsx; mock mode clearly labelled. lint, typecheck, test, build all pass. |
-| 2 | Supabase foundation, identity and authorisation | VERIFIED | Six forward-only migrations authored locally (roles, permissions, profiles, staff_profiles, user_roles, audit_logs) with deny-by-default RLS, explicit per-operation policies, fixed-search_path helper functions; draft DB types in src/lib/database.ts; no remote/production DB touched. lint, typecheck, test, build all green. |
-| 3 | Public website and programme catalogue | VERIFIED | Public site converted from PreviewPage to real content (Home, Programmes, ProgrammeDetail, About, HowItWorks, Admissions, Faculty, Resources, FAQs, Contact, VerifyCertificate, plus legal pages). Supabase client wiring (offline/mock-compatible), accessible Contact form, SEO metadata, programmes/:slug route. lint, typecheck, test, build all pass. |
-| 4 | Registration, profiles, applications and enrolment foundation | VERIFIED | Auth flows (sign-in, sign-up, password reset, profile completion), AuthProvider session management, role-gated protected routes (RequireStudent/RequireStaff/RequireAdmin/GuestOnly), application submission separated from enrolment. Migrations 0007–0009 (cohorts, applications, enrolments) with deny-by-default RLS. Database types updated. lint, typecheck, test, build all pass. |
-| 5 | Dynamic admin academic content builder | VERIFIED | Admin course builder under /admin/* (Programmes, Courses, Modules) with create/edit/publish/unpublish/archive, keyboard-accessible reorder (arrow keys), lesson types (video/rich_text/pdf/slide/audio/image/external_link), validation before publish, and published-only data-access layer. Migrations 0010–0015 (programmes, courses, course_versions, modules, lessons, lesson_resources) with deny-by-default RLS and fixed-search_path helper functions; DB types and typed data-access layer in src/lib/database.ts and src/lib/data.ts. lint, typecheck, test, build all pass. |
-| 6 | Secure media and resource management | VERIFIED | Migration 0016 (storage_buckets, storage_objects, object_versions, submission_files) with deny-by-default RLS, MIME/size constraints, fixed search_path helper object_is_entitled using lr.id = o.resource_id and enrolment/role checks; typed DB types and data-access layer with signed-URL entitlement and mock fallback. lint, typecheck, test, build all pass. |
-| 7 | Cohorts and 30-day challenge engine | VERIFIED | Admin cohort management (CRUD + schedule/capacity), challenge/task management under /admin/challenges, enrolment-gated learner check-in view at /student/challenge. Migrations 0017 (cohorts schedule_json/capacity_checked, challenges, challenge_tasks, learner_challenge_progress, RPC helpers challenge_is_active/learner_can_check_in/enrolment_has_active_challenge) with deny-by-default RLS; typed data-access layer in src/lib/data.ts; mock fallback preserved. lint, typecheck, test, build all pass. |
-| 8 | Student learning portal and progress | VERIFIED | Student portal under /student (Dashboard, My Courses enrolled-courses list, course lesson viewer at /student/courses/:courseId/lessons with Mark-complete gating, link to /student/challenge). Migration 0018 (lesson_completions, module_progress/course_progress rollup views, fixed-search_path RPC helpers, deny-by-default RLS); typed DB types in src/lib/database.ts and typed data-access helpers in src/lib/data.ts with mock fallback. MockIndicator banners on preview mode. lint, typecheck, test, build all pass. |
-| 9 | Video playback tracking | VERIFIED | Video playback progress tracking with resume/completion under /student/courses/:courseId/lessons. Migration 0019 (video_playback_progress table, deny-by-default RLS, video_playback_is_complete RPC with fixed search_path); typed DB types in src/lib/database.ts and getVideoPlaybackProgress/recordVideoPlayback/isVideoLessonComplete in src/lib/data.ts with mock fallback; throttled playback hook with pause/ended/unload flush, 90% completion threshold, and "You watched Xs / Ys" resume indicator on the student lesson viewer. lint, typecheck, test, build all pass. |
-| 10 | Assessments and three-scenario engine | VERIFIED | Scenario-based assessments under /student/assessments with attempt player at /student/assessments/:assessmentId/attempt. Migration 0020 (assessments, assessment_scenarios, assessment_attempts, assessment_answers; deny-by-default RLS; submit_assessment/is_assessment_passed RPCs with fixed search_path; answer_key hidden from learners). Typed DB types in src/lib/database.ts and getAssessments/getAssessmentScenarios/getAssessmentAttempt/startAssessmentAttempt/recordAssessmentAnswer/submitAssessment/isAssessmentPassed in src/lib/data.ts with mock fallback and MockIndicator banners. lint, typecheck, test, build all pass. |
-| 11 | Grading, rubrics, reassessment and portfolio | VERIFIED | Migration 0021 (rubrics, rubric_criteria, assessment_grades, reassessment_requests, portfolio_items; deny-by-default RLS; publish_grade/request_reassessment/is_reassessment_allowed RPCs with fixed search_path; no new.<col> in WITH CHECK). Student /student/portfolio (list + add item) and /student/grades (grades + reassessment requests). Assessor /admin/grading (grading queue + publish grade) and /admin/rubrics (rubric management). Typed DB types in src/lib/database.ts and helpers in src/lib/data.ts with mock fallback and MockIndicator banners. lint, typecheck, test, build all pass. |
-| 12 | Final project and human assessor workflow | VERIFIED | Migration 0022 (final_projects, final_project_reviews; deny-by-default RLS; active-enrolment ownership checks for learners; staff via current_user_has_any_role; submit_final_project/assign_reviewer/record_project_review/is_final_project_submitted RPCs with fixed search_path, volatile on write RPCs; no new.<col> in WITH CHECK). Student /student/final-project (draft/edit/submit/view feedback, safe http/https link handling) and staff /admin/final-project-reviews (review queue, assign reviewer, record review). Typed DB types in src/lib/database.ts and helpers in src/lib/data.ts with mock fallback and MockIndicator banners. lint, typecheck, test, build all pass. |
-| 13 | Badges, certificate engine and public verification | NOT STARTED | Depends on Phase 11, 12 |
-| 14 | Flutterwave and finance operations | NOT STARTED | Depends on Phase 4 |
-| 15 | Notifications, analytics and institutional dashboards | NOT STARTED | Depends on Phase 4–12 |
+|-------|------|--------|-------|
+| 0 | Repository and environment audit | COMPLETE | Audit report written; research log written; git initialised on main |
+| 1 | Design system and application shell | COMPLETE | React + TS + Vite + Tailwind; Public/Student/Admin shells; UI primitives; official navy/gold palette |
+| 2 | Supabase foundation, identity and authorisation | COMPLETE | Migrations 0001–0023; roles, profiles, user_roles, RLS deny-by-default; AuthProvider; role-gated guards; migration 0023 default student role + on_auth_user_created trigger |
+| 3 | Public website and programme catalogue | COMPLETE | Public site (Home, Programmes, ProgrammeDetail, About, legal, auth pages); Supabase wiring with mock fallback |
+| 4 | Registration, profiles, applications and enrolment foundation | COMPLETE | Auth flows, profile completion, role-gated routes, applications |
+| 5 | Dynamic admin academic content builder | COMPLETE | Admin course builder (Programmes, Courses, Modules) |
+| 6 | Secure media and resource management | COMPLETE | Storage buckets, signed URLs, entitlement |
+| 7 | Cohorts and 30-day challenge engine | COMPLETE | Cohorts, challenges, learner check-in |
+| 8 | Student learning portal and progress | COMPLETE | Student portal, enrolled courses, lesson viewer, progress |
+| 9 | Video playback tracking | COMPLETE | Video progress, resume, completion |
+| 10 | Assessments and three-scenario engine | COMPLETE | Scenario assessments, attempt player |
+| 11 | Grading, rubrics, reassessment and portfolio | COMPLETE | Rubrics, grades, portfolio |
+| 12 | Final project and human assessor workflow | COMPLETE | Final projects, reviews |
+| 13 | Badges, certificate engine and public verification | NOT STARTED | Depends on 11, 12 |
+| 14 | Flutterwave and finance operations | NOT STARTED | Depends on 4 |
+| 15 | Notifications, analytics and institutional dashboards | NOT STARTED | Depends on 4–12 |
 | 16 | Security, accessibility, performance and release readiness | NOT STARTED | Final phase |
 
-**Test evidence:** Vitest (jsdom) configured; 1 smoke test passing; `npm run lint`, `npm run typecheck`, `npm run test`, and `npm run build` all green. Phase 2 SQL migrations are verified as synthetically authored and typechecked (not applied to any remote DB).
+## P0 standardisation fixes (this session)
 
-**Last updated:** 2026-12-29 (Phase 12 Final project and human assessor workflow verified, offline/mock mode).
+- Fixed StudentShell sidebar/content overlap on `/student`, `/student/challenge`, `/student/support` (`overflow-x-hidden` root, `min-w-0` sidebar nav + main, responsive `md/lg/xl` left padding).
+- Removed stale "Phase 1 design preview" banner text from `PreviewPage.tsx`.
+- Aligned PublicShell, StudentShell, AdminShell branding and active states to official IDPPAG navy/gold palette.
+- Added `outline` Button variant; switched Button primary/focus/link from `warm` to `gold`.
+- Added `!supabase` guards in Home/Programmes/Apply; removed unused imports.
+- PublicShell footer: aligned ShieldCheck icon from `text-amber-700` to `text-gold-700` for full brand parity (no amber remains in shells).
+- StudentShell geometry: verified visible desktop sidebar, working mobile drawer, `overflow-x-hidden`, `min-w-0`, header/sidebar offsets (`pt-14` / `md:top-14`) so breadcrumbs and titles are never clipped.
+
+## Verification (2026-12-30)
+
+- `npx tsc --noEmit`: 0 errors (pre-existing `variant="outline"`, `supabase possibly null`, unused-import errors all resolved; no regressions introduced)
+- `npm run lint`: clean (0 errors)
+- `npm run build`: passes (vite production build)
+- `npm test`: 1 unit test passes; 2 Playwright e2e files fail due to a PRE-EXISTING `@playwright/test` version conflict (`test.describe` in async block) — unrelated to these changes
+
+**Last updated:** 2026-12-30

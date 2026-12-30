@@ -12,6 +12,7 @@ interface AuthContextType {
   user: AuthUser | null
   isLoading: boolean
   isAuthenticated: boolean
+  roleError: string | null
   signIn: (email: string, password: string) => Promise<void>
   signUp: (email: string, password: string, fullName: string) => Promise<void>
   signOut: () => Promise<void>
@@ -24,45 +25,77 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+  const [roleError, setRoleError] = useState<string | null>(null)
+
+  // Dedupe in-flight current_user_role_codes RPC calls per user id so that
+  // INITIAL_SESSION, SIGNED_IN and TOKEN_REFRESHED don't each fire a separate RPC.
+  const roleCache = new Map<string, Promise<string[]>>()
+
+  const fetchRoleCodes = async (userId: string): Promise<string[]> => {
+    const inFlight = roleCache.get(userId)
+    if (inFlight) return inFlight
+    if (!supabase) return []
+
+    const promise = (async () => {
+      const { data, error } = await supabase.rpc('current_user_role_codes')
+      if (error) throw error
+      return (data as string[]) ?? []
+    })()
+
+    roleCache.set(userId, promise)
+    try {
+      return await promise
+    } finally {
+      roleCache.delete(userId)
+    }
+  }
 
   useEffect(() => {
     let mounted = true
+    let subscription: { unsubscribe: () => void } | null = null
 
     const init = async () => {
       if (!isSupabaseReady || !supabase) {
-        setIsLoading(false)
+        if (mounted) setIsLoading(false)
         return
       }
 
       // Listen for auth changes.
-      const { data: sub } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      const { data } = supabase.auth.onAuthStateChange(async (_event, session) => {
         if (!mounted) return
-        setUser(session?.user ? await mapUser(session.user) : null)
-        setIsLoading(false)
+        const resolvedUser = session?.user ? await mapUser(session.user) : null
+        if (mounted) {
+          setUser(resolvedUser)
+          setIsLoading(false)
+        }
       })
+      subscription = data?.subscription ?? null
 
       // Initial session.
-      const { data } = await supabase.auth.getSession()
+      const { data: sessionData } = await supabase.auth.getSession()
       if (!mounted) return
-      setUser(data.session?.user ? await mapUser(data.session.user) : null)
+      setUser(sessionData.session?.user ? await mapUser(sessionData.session.user) : null)
       setIsLoading(false)
-
-      return () => {
-        sub.subscription.unsubscribe()
-      }
     }
 
     init()
+
     return () => {
       mounted = false
+      subscription?.unsubscribe()
     }
   }, [])
 
   const mapUser = async (authUser: { id: string; email?: string | null }): Promise<AuthUser> => {
     let roleCodes: string[] = []
+    let errorMessage: string | null = null
     if (supabase) {
-      const { data: roles } = await supabase.rpc('current_user_role_codes')
-      if (roles) roleCodes = roles as string[]
+      try {
+        roleCodes = await fetchRoleCodes(authUser.id)
+      } catch (err) {
+        errorMessage = err instanceof Error ? err.message : 'Failed to load roles.'
+        setRoleError(errorMessage)
+      }
     }
     return {
       id: authUser.id,
@@ -92,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { error } = await supabase.auth.signOut()
     if (error) throw error
     setUser(null)
+    setRoleError(null)
   }
 
   const resetPassword = async (email: string) => {
@@ -104,6 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshUser = async () => {
     if (!isSupabaseReady || !supabase) return
+    setRoleError(null)
     const { data } = await supabase.auth.getUser()
     setUser(data.user ? await mapUser(data.user) : null)
   }
@@ -112,6 +147,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     user,
     isLoading,
     isAuthenticated: !!user,
+    roleError,
     signIn,
     signUp,
     signOut,

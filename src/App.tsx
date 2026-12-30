@@ -1,6 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { UnauthorizedPage } from '@/pages/public/Unauthorized'
-import { AdminLoginPage } from '@/pages/public/AdminLogin'
+import { AdminLoginPage } from '@/pages/admin/AdminLogin'
 import { PublicShell } from '@/components/shells/PublicShell'
 import { StudentShell } from '@/components/shells/StudentShell'
 import { AdminShell } from '@/components/shells/AdminShell'
@@ -19,6 +19,7 @@ import { ResourcesPage } from '@/pages/public/Resources'
 import { CareerCentrePage } from '@/pages/public/CareerCentre'
 import { VerifyCertificatePage } from '@/pages/public/VerifyCertificate'
 import { PrivacyNoticePage } from '@/pages/public/PrivacyNotice'
+import { ResetPasswordPage } from '@/pages/auth/ResetPassword'
 import { CookieNoticePage } from '@/pages/public/CookieNotice'
 import { TermsPage } from '@/pages/public/Terms'
 import { RefundPolicyPage } from '@/pages/public/RefundPolicy'
@@ -98,13 +99,14 @@ export function App() {
             <Route path="login" element={<GuestOnly><LoginPage /></GuestOnly>} />
             <Route path="register" element={<GuestOnly><RegisterPage /></GuestOnly>} />
             <Route path="forgot-password" element={<GuestOnly><ForgotPasswordPage /></GuestOnly>} />
+            <Route path="auth/reset" element={<ResetPasswordPage />} />
             <Route path="profile-completion" element={<RequireAuth><ProfileCompletionPage /></RequireAuth>} />
             <Route path="apply" element={<RequireStudent><ApplyPage /></RequireStudent>} />
             <Route path="apply/:programmeId" element={<RequireStudent><ApplyPage /></RequireStudent>} />
           </Route>
 
           {/* Student */}
-          <Route path="student" element={<RequireStudent><StudentShell /></RequireStudent>}>
+          <Route path="student" element={<RequireStudent fallback="/unauthorized"><StudentShell /></RequireStudent>}>
             <Route index element={<StudentOverviewPage />} />
             <Route path="courses" element={<StudentCoursesPage />} />
             <Route path="courses/:courseId/lessons" element={<StudentCourseLessonsPage />} />

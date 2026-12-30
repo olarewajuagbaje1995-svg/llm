@@ -12,6 +12,7 @@
 //   profiles, staff_profiles, roles, permissions, user_roles, audit_logs,
 //   programmes, cohorts, applications, enrolments,
 //   courses, course_versions, modules, lessons, lesson_resources,
+//   announcements,
 //   storage_buckets, storage_objects, object_versions, submission_files
 
 export type Json = string | number | boolean | null | { [key: string]: Json } | Json[];
@@ -1115,6 +1116,41 @@ export interface Database {
           created_at?: string;
         };
       };
+      support_tickets: {
+        Row: {
+          id: string;
+          student_id: string;
+          subject: string;
+          category: string | null;
+          message: string;
+          status: string;
+          response: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          student_id: string;
+          subject: string;
+          category?: string | null;
+          message: string;
+          status?: string;
+          response?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          subject?: string;
+          category?: string | null;
+          message?: string;
+          status?: string;
+          response?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
       challenges: {
         Row: {
           id: string;
@@ -1152,6 +1188,100 @@ export interface Database {
           status?: 'draft' | 'active' | 'completed' | 'archived';
           starts_at?: string | null;
           ends_at?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      announcements: {
+        Row: {
+          id: string;
+          title: string;
+          summary: string | null;
+          body: string;
+          category: string;
+          published_at: string;
+          pinned: boolean;
+          is_published: boolean;
+          author_name: string | null;
+          programme_title: string | null;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          summary?: string | null;
+          body: string;
+          category?: string;
+          published_at?: string;
+          pinned?: boolean;
+          is_published?: boolean;
+          author_name?: string | null;
+          programme_title?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          summary?: string | null;
+          body?: string;
+          category?: string;
+          published_at?: string;
+          pinned?: boolean;
+          is_published?: boolean;
+          author_name?: string | null;
+          programme_title?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+      };
+      assignments: {
+        Row: {
+          id: string;
+          title: string;
+          description: string | null;
+          module_title: string | null;
+          due_at: string | null;
+          max_points: number;
+          status: string;
+          score_pct: number | null;
+          feedback: string | null;
+          submission_url: string | null;
+          submitted_at: string | null;
+          student_id: string;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string | null;
+          module_title?: string | null;
+          due_at?: string | null;
+          max_points?: number;
+          status?: string;
+          score_pct?: number | null;
+          feedback?: string | null;
+          submission_url?: string | null;
+          submitted_at?: string | null;
+          student_id: string;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          description?: string | null;
+          module_title?: string | null;
+          due_at?: string | null;
+          max_points?: number;
+          status?: string;
+          score_pct?: number | null;
+          feedback?: string | null;
+          submission_url?: string | null;
+          submitted_at?: string | null;
+          student_id?: string;
           created_at?: string;
           updated_at?: string;
         };

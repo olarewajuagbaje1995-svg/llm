@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -169,24 +170,22 @@ export function AdminFinalProjectReviewsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading reviews queue…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Final project reviews" title="Loading reviews queue…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading reviews queue…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
-            Final project reviews
-          </h1>
-          <p className="text-sm text-slate-500">
-            Review queue for submitted and graded final projects.
-          </p>
-        </div>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Final project reviews"
+        title="Final project reviews"
+        description="Review queue for submitted and graded final projects."
+      />
 
       {error && <Badge variant="error">{error}</Badge>}
 
@@ -211,7 +210,7 @@ export function AdminFinalProjectReviewsPage() {
             ) : (
               projects.map((p) => (
                 <tr key={p.id} className="hover:bg-slate-50">
-                  <td className="py-4 text-sm text-slate-900">{p.title}</td>
+                  <td className="py-4 text-sm text-navy-900">{p.title}</td>
                   <td className="py-4 text-sm text-slate-600">
                     Learner {p.profile_id.slice(-6)}
                   </td>
@@ -268,7 +267,7 @@ export function AdminFinalProjectReviewsPage() {
         <Card>
           <form onSubmit={(e) => { e.preventDefault(); handleRecordReview(selectedProject as string) }} className="p-6 space-y-4">
             <div className="flex items-center justify-between mb-2">
-              <h2 className="text-sm font-semibold text-slate-900">Record review</h2>
+              <h2 className="text-sm font-semibold text-navy-900">Record review</h2>
               <Button
                 type="button"
                 size="sm"
@@ -401,10 +400,10 @@ export function AdminFinalProjectReviewsPage() {
             ) : (
               reviews.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="py-4 text-sm text-slate-900">
+                  <td className="py-4 text-sm text-navy-900">
                     {r.comments || 'Review submitted'}
                   </td>
-                  <td className="py-4 text-sm text-right text-slate-900">
+                  <td className="py-4 text-sm text-right text-navy-900">
                     {r.overall_score !== null ? `${r.overall_score}/100` : '—'}
                   </td>
                   <td className="py-4 text-sm text-slate-500">
@@ -423,6 +422,6 @@ export function AdminFinalProjectReviewsPage() {
       </p>
 
       <MockIndicator message="Preview mode — review data is mock." />
-    </div>
+    </PageLayout>
   )
 }

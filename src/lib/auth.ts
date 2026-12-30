@@ -12,6 +12,7 @@ export interface AuthUser {
   id: string
   email: string | null
   roleCodes: string[]
+  user_metadata?: Record<string, unknown> | null
 }
 
 export interface AuthState {

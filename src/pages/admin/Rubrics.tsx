@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -68,28 +69,28 @@ export function AdminRubricsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading rubrics…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Rubrics" title="Loading rubrics…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading rubrics…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Rubrics</h1>
-          <p className="text-sm text-slate-500">
-            Manage assessment rubrics and marking criteria.
-          </p>
-        </div>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Rubrics"
+        title="Rubrics"
+        description="Manage assessment rubrics and marking criteria."
+      />
 
       {error && <Badge variant="error">{error}</Badge>}
 
-      <Card>
-        <form onSubmit={handleCreate} className="p-4 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900 mb-2">Create rubric</h3>
+      <Card className="p-4 space-y-3">
+        <form onSubmit={handleCreate}>
+          <h3 className="text-sm font-semibold text-navy-900 mb-2">Create rubric</h3>
           <div className="grid gap-3 sm:grid-cols-4 items-end">
             <input
               value={title}
@@ -130,7 +131,7 @@ export function AdminRubricsPage() {
             ) : (
               rubrics.map((r) => (
                 <tr key={r.id} className="hover:bg-slate-50">
-                  <td className="py-4 text-sm font-medium text-slate-900">{r.title}</td>
+                  <td className="py-4 text-sm font-medium text-navy-900">{r.title}</td>
                   <td className="py-4 text-sm text-slate-500">
                     {r.description || '—'}
                   </td>
@@ -152,6 +153,6 @@ export function AdminRubricsPage() {
       </p>
 
       <MockIndicator message="Preview mode — rubric data is mock." />
-    </div>
+    </PageLayout>
   )
 }

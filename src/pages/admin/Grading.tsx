@@ -1,4 +1,5 @@
 import * as React from 'react'
+import { PageLayout, PageHeader } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -100,28 +101,28 @@ export function AdminGradingPage() {
 
   if (loading) {
     return (
-      <div className="flex h-full items-center justify-center text-slate-500">
-        Loading grading queue…
-      </div>
+      <PageLayout>
+        <PageHeader eyebrow="Grading queue" title="Loading grading queue…" />
+        <div className="flex h-full items-center justify-center text-slate-500">
+          Loading grading queue…
+        </div>
+      </PageLayout>
     )
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Grading queue</h1>
-          <p className="text-sm text-slate-500">
-            Review assessment attempts and publish grades with rubric criteria.
-          </p>
-        </div>
-      </div>
+    <PageLayout>
+      <PageHeader
+        eyebrow="Grading queue"
+        title="Grading queue"
+        description="Review assessment attempts and publish grades with rubric criteria."
+      />
 
       {error && <Badge variant="error">{error}</Badge>}
 
       <Card className="grid gap-4 sm:grid-cols-12 items-start">
         <div className="sm:col-span-4 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">Rubric</h3>
+          <h3 className="text-sm font-semibold text-navy-900">Rubric</h3>
           <select
             value={selectedRubric ?? ''}
             onChange={(e) => {
@@ -139,7 +140,7 @@ export function AdminGradingPage() {
         </div>
 
         <div className="sm:col-span-4 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">Score</h3>
+          <h3 className="text-sm font-semibold text-navy-900">Score</h3>
           <input
             value={score}
             onChange={(e) => setScore(e.target.value)}
@@ -149,7 +150,7 @@ export function AdminGradingPage() {
         </div>
 
         <div className="sm:col-span-4 space-y-3">
-          <h3 className="text-sm font-semibold text-slate-900">Feedback</h3>
+          <h3 className="text-sm font-semibold text-navy-900">Feedback</h3>
           <textarea
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
@@ -206,6 +207,6 @@ export function AdminGradingPage() {
       </p>
 
       <MockIndicator message="Preview mode — grading data is mock." />
-    </div>
+    </PageLayout>
   )
 }
