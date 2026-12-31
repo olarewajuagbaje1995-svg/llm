@@ -8,7 +8,6 @@ import {
   FolderPlus,
   Link2,
   RotateCcw,
-  Search,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input, Textarea } from "@/components/ui/Input";

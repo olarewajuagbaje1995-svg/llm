@@ -31,3 +31,6 @@ build
 
 # Local MCP tool configuration (environment-specific, not for committing)
 .mcp.json
+
+.vercel
+.env*

@@ -4,7 +4,6 @@ import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpRight,
-  Award,
   BookOpen,
   BrainCircuit,
   CalendarClock,
@@ -149,7 +148,7 @@ export function ProgrammesPage() {
   const [query, setQuery] = useState('')
   const [dbProgrammes, setDbProgrammes] = useState<ProgrammeRow[]>([])
   const [loadingDb, setLoadingDb] = useState(true)
-  const [isMockMode, setIsMockMode] = useState(!isSupabaseReady)
+  const [_, setIsMockMode] = useState(!isSupabaseReady)
 
   useEffect(() => {
     let active = true

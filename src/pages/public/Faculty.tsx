@@ -8,7 +8,6 @@ import {
   BrainCircuit,
   CheckCircle2,
   ClipboardCheck,
-  GraduationCap,
   LockKeyhole,
   Search,
   ShieldCheck,

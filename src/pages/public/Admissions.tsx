@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 
 import { SEO } from '@/components/ui/SEO'
-import { MockIndicator } from '@/components/ui/MockIndicator'
+
 
 type TrackTab = 'privacy' | 'ai' | 'grc'
 

@@ -19,7 +19,6 @@ import {
   ShieldCheck,
   Target,
   Users,
-  ChevronRight,
 } from 'lucide-react'
 
 import { SEO } from '@/components/ui/SEO'

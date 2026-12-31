@@ -4,7 +4,6 @@ import {
   Award,
   CheckCircle2,
   RotateCcw,
-  Search,
   X,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'

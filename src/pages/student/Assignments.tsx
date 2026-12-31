@@ -6,7 +6,6 @@ import {
   FileCheck2,
   FolderOpen,
   RotateCcw,
-  Search,
   Upload,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'

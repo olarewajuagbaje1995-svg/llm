@@ -5,7 +5,6 @@ import {
   Clock3,
   FileText,
   RotateCcw,
-  Search,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/components/auth/AuthProvider'
