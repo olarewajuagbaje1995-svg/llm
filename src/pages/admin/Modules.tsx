@@ -20,12 +20,24 @@ import { Badge, Alert } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
 import {
-  getCourses,
-  getModules,
-  getLessons,
-  getLessonResources,
+  getAdminCourses,
+  getAdminModules,
+  getAdminLessons,
+  createModule,
+  updateModule,
+  deleteModule,
+  createLesson,
+  updateLesson,
+  deleteLesson,
 } from '@/lib/data'
 import type { Database } from '@/lib/database'
+import {
+  extractYouTubeVideoId,
+  buildYouTubeWatchUrl,
+  buildYouTubeThumbnailUrl,
+  isValidYouTubeVideoId,
+  parseYouTubeContent,
+} from '@/lib/youtube'
 
 type Module = Database['public']['Tables']['modules']['Row']
 type Lesson = Database['public']['Tables']['lessons']['Row']
@@ -64,7 +76,7 @@ export function AdminModulesPage() {
   // Module create/edit dialog
   const [moduleOpen, setModuleOpen] = React.useState(false)
   const [editingModule, setEditingModule] = React.useState<Module | null>(null)
-  const [moduleForm, setModuleForm] = React.useState<{ title: string; position: number }>({
+  const [moduleForm, setModuleForm] = React.useState<{ title: string; position: number; course_id?: string }>({
     title: '',
     position: 0,
   })
@@ -88,15 +100,21 @@ export function AdminModulesPage() {
     duration_minutes: null,
     position: 0,
   })
+  const [youtubeVideoId, setYoutubeVideoId] = React.useState<string | null>(null)
+  const [youtubeError, setYoutubeError] = React.useState<string | null>(null)
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({})
 
   React.useEffect(() => {
-    loadProgrammes()
+    loadCourses()
   }, [])
 
-  async function loadProgrammes() {
+  async function loadCourses() {
     try {
-      const { courses: data } = await getCourses()
+      const { courses: data, error } = await getAdminCourses()
+      if (error) {
+        setError(error)
+        return
+      }
       setCourses(data)
     } catch {
       setError('Failed to load courses.')
@@ -109,18 +127,21 @@ export function AdminModulesPage() {
     setLoading(true)
     setError(null)
     try {
-      const { modules: modData } = await getModules(courseId)
+      const { modules: modData, error: modError } = await getAdminModules(courseId)
+      if (modError) {
+        setError(modError)
+        return
+      }
       setSelectedCourseId(courseId)
       setModules(modData)
       const lessonsMap: Record<string, Lesson[]> = {}
       for (const m of modData) {
-        const { lessons: lData } = await getLessons(m.id)
-        lessonsMap[m.id] = lData
-        for (const l of lData) {
-          const { resources: rData } = await getLessonResources(l.id)
-          // Resources are loaded but not displayed in this view; kept for future use.
-          void rData
+        const { lessons: lData, error: lesError } = await getAdminLessons(m.id)
+        if (lesError) {
+          setError(lesError)
+          return
         }
+        lessonsMap[m.id] = lData
       }
       setLessonsByModule(lessonsMap)
     } catch {
@@ -136,8 +157,23 @@ export function AdminModulesPage() {
     if (!lessonForm.slug?.trim()) errors.slug = 'Slug is required'
     else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(lessonForm.slug))
       errors.slug = 'Use lowercase, numbers, and hyphens only'
+    if (lessonForm.lesson_type === 'video') {
+      const videoId = extractYouTubeVideoId(lessonForm.content)
+      if (!videoId) {
+        errors.content = 'Enter a valid YouTube URL (e.g. youtube.com/watch?v=... or youtu.be/...)'
+      } else if (!isValidYouTubeVideoId(videoId)) {
+        errors.content = 'Could not extract a YouTube video ID from that URL.'
+      }
+    }
     setFormErrors(errors)
     return Object.keys(errors).length === 0
+  }
+
+  function handleYouTubeUrlChange(value: string) {
+    setLessonForm({ ...lessonForm, content: value })
+    const videoId = extractYouTubeVideoId(value)
+    setYoutubeVideoId(videoId ?? null)
+    setYoutubeError(videoId ? null : 'Not a valid YouTube URL')
   }
 
   function sortedModules() {
@@ -148,7 +184,7 @@ export function AdminModulesPage() {
     return [...(lessonsByModule[moduleId] ?? [])].sort((a, b) => a.position - b.position)
   }
 
-  function moveModule(id: string, delta: number) {
+  async function moveModule(id: string, delta: number) {
     const list = sortedModules()
     const idx = list.findIndex((m) => m.id === id)
     const target = idx + delta
@@ -159,9 +195,17 @@ export function AdminModulesPage() {
       m.position = i
     })
     setModules(list)
+    try {
+      await Promise.all(
+        list.map((m) => updateModule(m.id, { position: m.position } as never)),
+      )
+    } catch {
+      // Non-fatal: reorder is reflected locally; reload will reconcile.
+      void loadCourse(selectedCourseId!)
+    }
   }
 
-  function moveLesson(moduleId: string, id: string, delta: number) {
+  async function moveLesson(moduleId: string, id: string, delta: number) {
     const list = sortedLessons(moduleId)
     const idx = list.findIndex((l) => l.id === id)
     const target = idx + delta
@@ -172,6 +216,14 @@ export function AdminModulesPage() {
       l.position = i
     })
     setLessonsByModule((prev) => ({ ...prev, [moduleId]: list }))
+    try {
+      await Promise.all(
+        list.map((l) => updateLesson(l.id, { position: l.position } as never)),
+      )
+    } catch {
+      // Non-fatal: reorder is reflected locally; reload will reconcile.
+      void loadCourse(selectedCourseId!)
+    }
   }
 
   function handleKeydownModule(e: React.KeyboardEvent, id: string) {
@@ -210,31 +262,41 @@ export function AdminModulesPage() {
 
   async function saveModule() {
     if (!moduleForm.title.trim()) return
+    if (!selectedCourseId) {
+      setError('Select a course before creating a module.')
+      return
+    }
     setSaving(true)
     try {
+      const payload = {
+        course_id: selectedCourseId,
+        title: moduleForm.title,
+        position: moduleForm.position,
+      }
       if (editingModule) {
-        setModules((prev) =>
-          prev.map((m) =>
-            m.id === editingModule.id ? { ...m, title: moduleForm.title } : m,
-          ),
-        )
+        const { error } = await updateModule(editingModule.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newModule: Module = {
-          id: 'module-' + Date.now(),
-          course_id: selectedCourseId!,
-          title: moduleForm.title,
-          position: moduleForm.position,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setModules((prev) => [...prev, newModule])
-        setLessonsByModule((prev) => ({ ...prev, [newModule.id]: [] }))
+        const { error } = await createModule(payload as never)
+        if (error) throw new Error(error)
       }
       setModuleOpen(false)
-    } catch {
-      setError('Failed to save module.')
+      await loadCourse(selectedCourseId)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save module.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function removeModule(module: Module) {
+    if (!window.confirm(`Delete module "${module.title}"?`)) return
+    try {
+      const { error } = await deleteModule(module.id)
+      if (error) throw new Error(error)
+      await loadCourse(selectedCourseId!)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to delete module.')
     }
   }
 
@@ -249,6 +311,8 @@ export function AdminModulesPage() {
       duration_minutes: null,
       position: sortedLessons(moduleId).length,
     })
+    setYoutubeVideoId(null)
+    setYoutubeError(null)
     setFormErrors({})
     setLessonOpen(true)
   }
@@ -265,6 +329,9 @@ export function AdminModulesPage() {
       duration_minutes: lesson.duration_minutes,
       position: lesson.position,
     })
+    const parsed = lesson.lesson_type === 'video' ? parseYouTubeContent(lesson.content) : null
+    setYoutubeVideoId(parsed?.videoId ?? null)
+    setYoutubeError(null)
     setFormErrors({})
     setLessonOpen(true)
   }
@@ -273,47 +340,48 @@ export function AdminModulesPage() {
     if (!validateLessonForm()) return
     setSaving(true)
     try {
-      const content =
-        lessonForm.lesson_type === 'rich_text' ? lessonForm.content : { url: lessonForm.content }
-      if (editingLesson) {
-        setLessonsByModule((prev) => {
-          const list = [...(prev[lessonModuleId] ?? [])]
-          const idx = list.findIndex((l) => l.id === editingLesson!.id)
-          if (idx >= 0) {
-            list[idx] = {
-              ...list[idx],
-              title: lessonForm.title,
-              slug: lessonForm.slug,
-              lesson_type: lessonForm.lesson_type,
-              content,
-              duration_minutes: lessonForm.duration_minutes,
-            }
-          }
-          return { ...prev, [lessonModuleId]: list }
-        })
+      let content: unknown
+      if (lessonForm.lesson_type === 'rich_text') {
+        content = lessonForm.content
+      } else if (lessonForm.lesson_type === 'video') {
+        const videoId = extractYouTubeVideoId(lessonForm.content)
+        content = videoId ? { url: lessonForm.content, video_id: videoId } : { url: lessonForm.content }
       } else {
-        const newLesson: Lesson = {
-          id: 'lesson-' + Date.now(),
-          module_id: lessonModuleId,
-          title: lessonForm.title,
-          slug: lessonForm.slug,
-          lesson_type: lessonForm.lesson_type,
-          content,
-          duration_minutes: lessonForm.duration_minutes,
-          position: lessonForm.position,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setLessonsByModule((prev) => ({
-          ...prev,
-          [lessonModuleId]: [...(prev[lessonModuleId] ?? []), newLesson],
-        }))
+        content = { url: lessonForm.content }
+      }
+      const payload = {
+        module_id: lessonModuleId,
+        title: lessonForm.title,
+        slug: lessonForm.slug,
+        lesson_type: lessonForm.lesson_type,
+        content,
+        duration_minutes: lessonForm.duration_minutes,
+        position: lessonForm.position,
+      }
+      if (editingLesson) {
+        const { error } = await updateLesson(editingLesson.id, payload as never)
+        if (error) throw new Error(error)
+      } else {
+        const { error } = await createLesson(payload as never)
+        if (error) throw new Error(error)
       }
       setLessonOpen(false)
-    } catch {
-      setError('Failed to save lesson.')
+      await loadCourse(selectedCourseId!)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save lesson.')
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function removeLesson(_moduleId: string, lesson: Lesson) {
+    if (!window.confirm(`Delete lesson "${lesson.title}"?`)) return
+    try {
+      const { error } = await deleteLesson(lesson.id)
+      if (error) throw new Error(error)
+      await loadCourse(selectedCourseId!)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to delete lesson.')
     }
   }
 
@@ -338,7 +406,7 @@ export function AdminModulesPage() {
           <Button
             onClick={openModuleCreate}
             leftIcon={<Plus className="h-4 w-4" />}
-            disabled={saving || !selectedCourseId}
+            disabled={saving}
           >
             New module
           </Button>
@@ -422,9 +490,7 @@ export function AdminModulesPage() {
                       <Button
                         variant="danger"
                         size="sm"
-                        onClick={() =>
-                          setModules((prev) => prev.filter((m) => m.id !== module.id))
-                        }
+                        onClick={() => removeModule(module)}
                         aria-label="Delete module"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -517,15 +583,7 @@ export function AdminModulesPage() {
                                 <Button
                                   variant="danger"
                                   size="sm"
-                                  onClick={() =>
-                                    setLessonsByModule((prev) => {
-                                      const list = [...(prev[module.id] ?? [])]
-                                      return {
-                                        ...prev,
-                                        [module.id]: list.filter((l) => l.id !== lesson.id),
-                                      }
-                                    })
-                                  }
+                                  onClick={() => removeLesson(module.id, lesson)}
                                   aria-label="Delete lesson"
                                 >
                                   <Trash2 className="h-4 w-4" />
@@ -551,12 +609,33 @@ export function AdminModulesPage() {
         onDismiss={() => setModuleOpen(false)}
         title={editingModule ? 'Edit module' : 'New module'}
         description="Give the module a title and position."
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => {
           e.preventDefault()
           saveModule()
         }}>
           <div className="space-y-4">
+            {!selectedCourseId && (
+              <Select
+                label="Course"
+                required
+                value={moduleForm.course_id ?? ''}
+                onChange={(e) => {
+                  const id = e.target.value
+                  setModuleForm({ ...moduleForm, course_id: id })
+                  if (id) {
+                    setSelectedCourseId(id)
+                    void loadCourse(id)
+                  }
+                }}
+              >
+                <option value="">Select a course</option>
+                {courses.map((c) => (
+                  <option key={c.id} value={c.id}>{c.title}</option>
+                ))}
+              </Select>
+            )}
             <Input
               label="Title"
               required
@@ -576,7 +655,7 @@ export function AdminModulesPage() {
             <Button type="button" variant="ghost" onClick={() => setModuleOpen(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={saving} isLoading={saving}>
+            <Button type="submit" disabled={saving || !selectedCourseId} isLoading={saving}>
               Save module
             </Button>
           </div>
@@ -589,6 +668,7 @@ export function AdminModulesPage() {
         onDismiss={() => setLessonOpen(false)}
         title={editingLesson ? 'Edit lesson' : 'New lesson'}
         description="Configure the lesson content and type."
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => {
           e.preventDefault()
@@ -625,8 +705,51 @@ export function AdminModulesPage() {
             <Input
               label="Content (URL or text)"
               value={lessonForm.content}
-              onChange={(e) => setLessonForm({ ...lessonForm, content: e.target.value })}
+              onChange={(e) => handleYouTubeUrlChange(e.target.value)}
+              error={formErrors.content}
+              helperText={
+                lessonForm.lesson_type === 'video'
+                  ? 'YouTube URL (youtube.com/watch?v=..., youtu.be/...)'
+                  : 'URL or rich text content'
+              }
             />
+            {lessonForm.lesson_type === 'video' && (
+              <div className="space-y-3">
+                {youtubeVideoId && (
+                  <div className="flex flex-col items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-navy-900 uppercase tracking-wide">
+                        YouTube video ID
+                      </span>
+                      <code className="text-xs text-slate-600 truncate max-w-xs">
+                        {youtubeVideoId}
+                      </code>
+                    </div>
+                    <a
+                      href={buildYouTubeWatchUrl(youtubeVideoId)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-xs text-gold-600 hover:underline"
+                    >
+                      Open on YouTube
+                    </a>
+                    <div
+                      className="relative w-full aspect-video rounded-lg overflow-hidden border border-slate-200 bg-white"
+                    >
+                      <img
+                        src={buildYouTubeThumbnailUrl(youtubeVideoId)}
+                        alt="YouTube thumbnail"
+                        className="absolute inset-0 w-full h-full object-cover"
+                        loading="lazy"
+                      />
+                    </div>
+                  </div>
+                )}
+                {youtubeError && (
+                  <p className="text-sm text-error">{youtubeError}</p>
+                )}
+              </div>
+            )}
             <Input
               label="Duration (minutes)"
               type="number"

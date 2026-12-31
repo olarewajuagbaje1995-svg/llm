@@ -1,14 +1,20 @@
 import * as React from 'react'
+import { useParams } from 'react-router-dom'
 import { PageLayout, PageHeader } from '@/components/layouts'
 import { Plus, Trash2, Edit2, FileText } from 'lucide-react'
-import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Select } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
-import { getAssessments, getAssessmentScenarios } from '@/lib/data'
+import {
+  getAssessments,
+  getAdminAssessmentScenarios,
+  createAssessmentScenario,
+  updateAssessmentScenario,
+  deleteAssessmentScenario,
+} from '@/lib/data'
 import type { Database } from '@/lib/database'
 
 type AssessmentScenario = Database['public']['Tables']['assessment_scenarios']['Row']
@@ -21,8 +27,11 @@ const TYPE_LABELS: Record<string, string> = {
 }
 
 export function AdminScenariosPage() {
+  const { assessmentId: routeAssessmentId } = useParams<{ assessmentId?: string }>()
   const [assessments, setAssessments] = React.useState<Assessment[]>([])
-  const [assessmentId, setAssessmentId] = React.useState<string | null>(null)
+  const [assessmentId, setAssessmentId] = React.useState<string | null>(
+    routeAssessmentId ?? null,
+  )
   const [scenarios, setScenarios] = React.useState<AssessmentScenario[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -56,7 +65,11 @@ export function AdminScenariosPage() {
     if (!assessmentId) return
     setError(null)
     try {
-      const { scenarios: data } = await getAssessmentScenarios(assessmentId)
+      const { scenarios: data, error } = await getAdminAssessmentScenarios(assessmentId)
+      if (error) {
+        setError(error)
+        return
+      }
       setScenarios(data)
     } catch {
       setError('Failed to load scenarios.')
@@ -98,23 +111,25 @@ export function AdminScenariosPage() {
 
     setSaving(true)
     try {
+      const payload = {
+        assessment_id: assessmentId ?? '',
+        title: form.title,
+        prompt: form.prompt,
+        scenario_type: form.scenario_type,
+        points: form.points,
+        position: form.position,
+      }
       if (editing) {
-        setScenarios((prev) =>
-          prev.map((s) => (s.id === editing.id ? { ...editing, ...form } : s)),
-        )
+        const { error } = await updateAssessmentScenario(editing.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newScenario: AssessmentScenario = {
-          ...(form as Omit<AssessmentScenario, 'id' | 'created_at' | 'updated_at'>),
-          id: 'scen-' + Date.now(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setScenarios((prev) => [newScenario, ...prev])
+        const { error } = await createAssessmentScenario(payload as never)
+        if (error) throw new Error(error)
       }
       setOpen(false)
       await loadScenarios()
-    } catch {
-      setError('Failed to save scenario.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save scenario.')
     } finally {
       setSaving(false)
     }
@@ -122,7 +137,13 @@ export function AdminScenariosPage() {
 
   async function removeScenario(scenario: AssessmentScenario) {
     if (!window.confirm(`Remove scenario "${scenario.title}"?`)) return
-    setScenarios((prev) => prev.filter((s) => s.id !== scenario.id))
+    try {
+      const { error } = await deleteAssessmentScenario(scenario.id)
+      if (error) throw new Error(error)
+      await loadScenarios()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to remove scenario.')
+    }
   }
 
   if (loading) {
@@ -222,9 +243,6 @@ export function AdminScenariosPage() {
               </div>
               <div className="flex items-center justify-between mb-2">
                 <Badge variant="default">{scenario.position}</Badge>
-                <Link to={`/admin/scenarios/${scenario.id}/answers`}>
-                  <Button variant="ghost" size="sm">Answers</Button>
-                </Link>
               </div>
             </Card>
           ))
@@ -236,6 +254,7 @@ export function AdminScenariosPage() {
         onDismiss={() => setOpen(false)}
         title={editing ? 'Edit scenario' : 'New scenario'}
         description={editing ? 'Update scenario details.' : 'Create a new assessment scenario.'}
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => { e.preventDefault(); saveScenario() }}>
           <div className="space-y-4">

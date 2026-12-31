@@ -8,6 +8,9 @@ import {
   PlayCircle,
   RotateCcw,
   Search,
+  Video,
+  ExternalLink,
+  Maximize2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { useAuth } from '@/components/auth/AuthProvider'
@@ -15,10 +18,13 @@ import {
   getCourseLessons,
   getVideoPlaybackProgress,
   recordVideoPlayback,
+  isVideoLessonComplete,
 } from '@/lib/data'
 import { MockIndicator } from '@/components/ui/MockIndicator'
 import { PageHeader, PageLayout } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
+import { parseYouTubeContent, type YouTubeVideo } from '@/lib/youtube'
+import { useYouTubePlayer } from '@/components/YouTubePlayer'
 
 type LessonLike = {
   id: string
@@ -245,6 +251,158 @@ function LessonRow({
   )
 }
 
+function ActiveVideoPlayer({
+  lesson,
+  profileId,
+  onComplete,
+}: {
+  lesson: LessonLike
+  profileId: string
+  onComplete: () => void
+}) {
+  const video: YouTubeVideo | null =
+    lesson.lesson_type === 'video' ? parseYouTubeContent(lesson.content) : null
+  const [isComplete, setIsComplete] = React.useState(false)
+  const [playerError, setPlayerError] = React.useState<string | null>(null)
+  const tracker = useVideoPlayback(profileId, lesson.id)
+
+  // Check if this video lesson is already marked complete
+  React.useEffect(() => {
+    let active = true
+    ;(async () => {
+      const { completed } = await isVideoLessonComplete(profileId, lesson.id)
+      if (!active) return
+      setIsComplete(completed)
+    })()
+    return () => {
+      active = false
+    }
+  }, [profileId, lesson.id])
+
+  const {
+    containerRef,
+    isReady,
+    playerState,
+    currentTime,
+  } = useYouTubePlayer({
+    videoId: video?.videoId ?? '',
+    onStateChange: (state) => {
+      // When paused/ended, flush progress to the server
+      if (state === 'paused' || state === 'ended') {
+        void tracker.markComplete()
+      }
+      if (state === 'ended') {
+        setIsComplete(true)
+      }
+    },
+    onError: (errorCode) => {
+      setPlayerError(
+        `YouTube player error (${errorCode}). The video may be unavailable or restricted.`,
+      )
+    },
+    onCurrentTime: (_seconds) => {
+      // Keep local seconds in sync with the YouTube player's actual time
+    },
+  })
+
+  // Track watch time while the YouTube player is playing.
+  React.useEffect(() => {
+    if (playerState !== 'playing') return
+    const id = window.setInterval(() => {
+      void tracker.tick()
+    }, 1000)
+    return () => window.clearInterval(id)
+  }, [playerState, tracker.tick])
+
+  const duration = lesson.duration_seconds ?? (lesson.duration_minutes ?? 0) * 60
+  const watched = tracker.localSeconds
+  const nearlyComplete =
+    !isComplete && duration > 0 && watched >= Math.max(1, Math.round(duration * COMPLETION_THRESHOLD))
+
+  async function handleMarkComplete() {
+    await tracker.markComplete()
+    onComplete()
+  }
+
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-6">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-navy-900">{lesson.title}</h2>
+          <p className="mt-1 text-sm text-slate-500">
+            Video lesson — watch the embedded player, then mark complete when finished.
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            disabled={isComplete || tracker.loading}
+            onClick={() => void handleMarkComplete()}
+            className={isComplete ? '' : 'bg-navy-900 text-white hover:bg-navy-800'}
+          >
+            {isComplete ? 'Completed' : 'Mark complete'}
+          </Button>
+          {video && (
+            <a
+              href={video.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-xs font-medium text-navy-900 hover:underline"
+            >
+              <ExternalLink className="h-3 w-3 mr-1" /> Watch on YouTube
+            </a>
+          )}
+        </div>
+      </div>
+
+      {playerError && (
+        <div className="rounded-lg border border-red-200 bg-red-50 p-4 mb-4">
+          <p className="text-sm text-red-700">{playerError}</p>
+        </div>
+      )}
+
+      <div className="relative w-full max-w-2xl aspect-video rounded-lg overflow-hidden border border-slate-200 bg-slate-100 mb-4">
+        <div ref={containerRef} className="absolute inset-0" />
+        {!isReady && video && (
+          <div className="absolute inset-0 flex items-center justify-center bg-slate-200">
+            <Video className="h-8 w-8 text-slate-400" /> Loading player…
+          </div>
+        )}
+      </div>
+
+      <div className="flex items-center gap-4 text-sm text-slate-500 mb-4">
+        <span>
+          {Math.floor(currentTime / 60)}m {Math.floor(currentTime % 60)}s
+        </span>
+        {duration > 0 && (
+          <span className="text-slate-400">/</span>
+        )}
+        {duration > 0 && (
+          <span>
+            {Math.floor(duration / 60)}m {duration % 60}s
+          </span>
+        )}
+        {watched > 0 && (
+          <span className="font-medium text-warm-600">
+            {watched}s watched this session
+          </span>
+        )}
+        {nearlyComplete && (
+          <span className="font-medium text-warm-600">
+            90% threshold reached — mark complete to record this lesson.
+          </span>
+        )}
+      </div>
+
+      {!video && (
+        <div className="rounded-lg border border-dashed border-slate-200 bg-slate-50 p-8 text-center">
+          <p className="text-sm text-slate-500">No YouTube video configured for this lesson.</p>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function StudentCourseLessonsPage() {
   const { user } = useAuth()
   const { courseId } = useParams<{ courseId?: string }>()
@@ -323,6 +481,8 @@ export function StudentCourseLessonsPage() {
     }
   }, [modules, activeLessonId, findNextUncompleted])
 
+  const activeLesson = modules.flatMap((m) => m.lessons).find((l) => l.id === activeLessonId)
+
   const completedCount = modules.reduce(
     (sum, m) => sum + m.lessons.filter((l) => l.lesson_type === 'completed').length,
     0,
@@ -385,6 +545,23 @@ export function StudentCourseLessonsPage() {
               />
             </div>
           </div>
+        )}
+
+        {/* Active lesson player */}
+        {activeLesson && (
+          <section>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-base font-semibold text-navy-900">Now playing</h2>
+              <Button type="button" variant="outline" onClick={() => setActiveLessonId(null)}>
+                <Maximize2 className="h-3.5 w-3.5" /> Close player
+              </Button>
+            </div>
+            <ActiveVideoPlayer
+              lesson={activeLesson}
+              profileId={profileId}
+              onComplete={() => markComplete(activeLesson.id)}
+            />
+          </section>
         )}
 
         {/* Toolbar */}

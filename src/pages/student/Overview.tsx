@@ -15,6 +15,7 @@ import { useAuth } from '@/components/auth/AuthProvider'
 import { getEnrolledCourses } from '@/lib/data'
 import { PageHeader, PageLayout, StatCard } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
+import { AnnouncementFlash } from '@/components/ui/AnnouncementFlash'
 
 export function StudentOverviewPage() {
   const { user } = useAuth()
@@ -58,6 +59,7 @@ export function StudentOverviewPage() {
 
   return (
     <PageLayout>
+      <AnnouncementFlash />
       <PageHeader
         eyebrow="Student Portal"
         title="Dashboard"

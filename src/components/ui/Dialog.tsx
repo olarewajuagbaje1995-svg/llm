@@ -30,10 +30,7 @@ export function Dialog({
   return (
     <DialogPortal>
       <div
-        className={cn(
-          'fixed inset-0 z-50 flex items-center justify-center',
-          className
-        )}
+        className="fixed inset-0 z-50 flex items-center justify-center p-4"
         {...props}
       >
         <div
@@ -41,11 +38,17 @@ export function Dialog({
           onClick={onDismiss}
           aria-hidden="true"
         />
-        <div className="relative w-full max-w-lg m-4">
-          <div className="relative rounded-xl bg-white shadow-lg ring-1 ring-slate-900/10">
+        <div
+          className={cn(
+            'relative z-10 w-full mx-auto min-w-0',
+            'max-w-2xl max-h-[90vh] overflow-y-auto',
+            className
+          )}
+        >
+          <div className="relative w-full rounded-xl bg-white shadow-lg ring-1 ring-slate-900/10">
             <div className="flex flex-col gap-1 p-6 md:p-8">
               {title && (
-                <div>
+                <div className="pr-8">
                   <h2 className="text-lg font-semibold leading-none tracking-tight text-slate-900">
                     {title}
                   </h2>
@@ -56,7 +59,7 @@ export function Dialog({
                   )}
                 </div>
               )}
-              <div className="mt-4 flex flex-col gap-4 sm:flex-row sm:gap-6 sm:mt-5">{children}</div>
+              <div className="mt-4 sm:mt-5 w-full min-w-0">{children}</div>
               <button
                 type="button"
                 className="absolute top-4 right-4 rounded-sm opacity-50 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:ring-offset-2 disabled:pointer-events-none"

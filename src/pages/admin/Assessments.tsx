@@ -7,7 +7,12 @@ import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
-import { getAssessments } from '@/lib/data'
+import {
+  getAdminAssessments,
+  createAssessment,
+  updateAssessment,
+  deleteAssessment,
+} from '@/lib/data'
 import type { Database } from '@/lib/database'
 
 type Assessment = Database['public']['Tables']['assessments']['Row']
@@ -36,7 +41,11 @@ export function AdminAssessmentsPage() {
     setLoading(true)
     setError(null)
     try {
-      const { assessments: data } = await getAssessments()
+      const { assessments: data, error } = await getAdminAssessments()
+      if (error) {
+        setError(error)
+        return
+      }
       setAssessments(data)
     } catch {
       setError('Failed to load assessments.')
@@ -70,23 +79,23 @@ export function AdminAssessmentsPage() {
 
     setSaving(true)
     try {
+      const payload = {
+        title: form.title,
+        description: form.description,
+        pass_threshold_pct: form.pass_threshold_pct,
+        max_attempts: form.max_attempts,
+      }
       if (editing) {
-        setAssessments((prev) =>
-          prev.map((a) => (a.id === editing.id ? { ...editing, ...form } : a)),
-        )
+        const { error } = await updateAssessment(editing.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newAssessment: Assessment = {
-          ...(form as Omit<Assessment, 'id'>),
-          id: 'asm-' + Date.now(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setAssessments((prev) => [newAssessment, ...prev])
+        const { error } = await createAssessment(payload as never)
+        if (error) throw new Error(error)
       }
       setOpen(false)
       await loadAssessments()
-    } catch {
-      setError('Failed to save assessment.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save assessment.')
     } finally {
       setSaving(false)
     }
@@ -94,7 +103,13 @@ export function AdminAssessmentsPage() {
 
   async function removeAssessment(assessment: Assessment) {
     if (!window.confirm(`Delete assessment "${assessment.title}"?`)) return
-    setAssessments((prev) => prev.filter((a) => a.id !== assessment.id))
+    try {
+      const { error } = await deleteAssessment(assessment.id)
+      if (error) throw new Error(error)
+      await loadAssessments()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to delete assessment.')
+    }
   }
 
   if (loading) {
@@ -179,6 +194,7 @@ export function AdminAssessmentsPage() {
         onDismiss={() => setOpen(false)}
         title={editing ? 'Edit assessment' : 'New assessment'}
         description={editing ? 'Update assessment details.' : 'Create a new module assessment.'}
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => { e.preventDefault(); saveAssessment() }}>
           <div className="space-y-4">

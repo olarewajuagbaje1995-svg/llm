@@ -3,8 +3,12 @@ import { PageLayout, PageHeader } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
-import { MockIndicator } from '@/components/ui/MockIndicator'
-import { getRubrics } from '@/lib/data'
+import {
+  getAdminRubrics,
+  createRubric,
+  updateRubric,
+  deleteRubric,
+} from '@/lib/data'
 
 export function AdminRubricsPage() {
   const [rubrics, setRubrics] = React.useState<{
@@ -28,7 +32,11 @@ export function AdminRubricsPage() {
     setLoading(true)
     setError(null)
     try {
-      const { rubrics: data } = await getRubrics()
+      const { rubrics: data, error } = await getAdminRubrics()
+      if (error) {
+        setError(error)
+        return
+      }
       setRubrics(
         data.map((r) => ({
           id: r.id,
@@ -50,20 +58,42 @@ export function AdminRubricsPage() {
     setError(null)
     setCreating(true)
     try {
-      const newRubric = {
-        id: 'rubric-' + Date.now(),
+      const { error } = await createRubric({
         title,
         description: description || null,
         is_active: true,
-        criteria: [],
-      }
-      setRubrics((prev) => [newRubric, ...prev])
+      })
+      if (error) throw new Error(error)
       setTitle('')
       setDescription('')
-    } catch {
-      setError('Failed to create rubric.')
+      await loadRubrics()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to create rubric.')
     } finally {
       setCreating(false)
+    }
+  }
+
+  async function toggleActive(rubric: { id: string; is_active: boolean }) {
+    try {
+      const { error } = await updateRubric(rubric.id, {
+        is_active: !rubric.is_active,
+      } as never)
+      if (error) throw new Error(error)
+      await loadRubrics()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update rubric.')
+    }
+  }
+
+  async function handleDelete(rubric: { id: string; title: string }) {
+    if (!window.confirm(`Delete rubric "${rubric.title}"?`)) return
+    try {
+      const { error } = await deleteRubric(rubric.id)
+      if (error) throw new Error(error)
+      await loadRubrics()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to delete rubric.')
     }
   }
 
@@ -119,6 +149,7 @@ export function AdminRubricsPage() {
               <th className="pb-2 text-sm font-semibold text-slate-500">Rubric</th>
               <th className="pb-2 text-sm font-semibold text-slate-500">Description</th>
               <th className="pb-2 text-sm font-semibold text-slate-500">Status</th>
+              <th className="pb-2 text-sm font-semibold text-slate-500 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -140,6 +171,22 @@ export function AdminRubricsPage() {
                       {r.is_active ? 'Active' : 'Inactive'}
                     </Badge>
                   </td>
+                  <td className="py-4 text-right flex gap-2 justify-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => toggleActive(r)}
+                    >
+                      {r.is_active ? 'Deactivate' : 'Activate'}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      onClick={() => handleDelete(r)}
+                    >
+                      Delete
+                    </Button>
+                  </td>
                 </tr>
               ))
             )}
@@ -148,11 +195,8 @@ export function AdminRubricsPage() {
       </div>
 
       <p className="text-xs text-slate-400">
-        Rubric criteria are managed per rubric. In preview mode all data is mock
-        and creations are not persisted.
+        Rubric criteria are managed per rubric.
       </p>
-
-      <MockIndicator message="Preview mode — rubric data is mock." />
     </PageLayout>
   )
 }

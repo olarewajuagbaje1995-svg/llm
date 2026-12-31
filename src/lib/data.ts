@@ -30,7 +30,7 @@ type AssessmentAnswer = Database['public']['Tables']['assessment_answers']['Row'
 type Rubric = Database['public']['Tables']['rubrics']['Row']
 type RubricCriterion = Database['public']['Tables']['rubric_criteria']['Row']
 type AssessmentGrade = Database['public']['Tables']['assessment_grades']['Row']
-type PortfolioItem = Database['public']['Tables']['portfolio_items']['Row']
+export type PortfolioItem = Database['public']['Tables']['portfolio_items']['Row']
 type FinalProject = Database['public']['Tables']['final_projects']['Row']
 type FinalProjectReview = Database['public']['Tables']['final_project_reviews']['Row']
 
@@ -41,6 +41,7 @@ export interface DataSource {
 export interface ProgrammesResult {
   programmes: Programme[]
   source: DataSource
+  error?: string | null
 }
 
 // Fetch published programmes (draft/archived excluded). Falls back to mock data
@@ -66,6 +67,31 @@ export async function getProgrammes(): Promise<ProgrammesResult> {
     programmes: MOCK_PROGRAMMES.filter((p) => p.status === 'published') as Programme[],
     source: { kind: 'mock' },
   }
+}
+
+// Fetch ALL programmes (including drafts/archived) for admin management.
+// Surfaces database errors instead of swallowing them.
+export async function getAdminProgrammes(): Promise<ProgrammesResult> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('programmes')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (!error && data) {
+        return { programmes: data as Programme[], source: { kind: 'supabase' } }
+      }
+      if (error) return { programmes: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        programmes: [],
+        error: err instanceof Error ? err.message : 'Failed to load programmes.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { programmes: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
 }
 
 // --- Cohorts -----------------------------------------------------------------
@@ -202,6 +228,31 @@ export async function getCourses(): Promise<{ courses: Course[]; source: DataSou
   return { courses: [], source: { kind: 'mock' } }
 }
 
+// Fetch ALL courses (including drafts/archived) for admin management.
+// Surfaces database errors instead of swallowing them.
+export async function getAdminCourses(): Promise<{ courses: Course[]; source: DataSource; error?: string | null }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('courses')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (!error && data) {
+        return { courses: data as Course[], source: { kind: 'supabase' } }
+      }
+      if (error) return { courses: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        courses: [],
+        error: err instanceof Error ? err.message : 'Failed to load courses.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { courses: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
 // Fetch published modules for a course. Falls back to mock data.
 export async function getModules(courseId: string): Promise<{ modules: Module[]; source: DataSource }> {
   if (isSupabaseReady && supabase) {
@@ -242,6 +293,60 @@ export async function getLessons(moduleId: string): Promise<{ lessons: Lesson[];
   }
 
   return { lessons: [], source: { kind: 'mock' } }
+}
+
+// Fetch ALL modules for a course (admin management).
+export async function getAdminModules(
+  courseId: string,
+): Promise<{ modules: Module[]; source: DataSource; error?: string | null }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('modules')
+        .select('*')
+        .eq('course_id', courseId)
+        .order('position', { ascending: true })
+
+      if (!error && data) {
+        return { modules: data as Module[], source: { kind: 'supabase' } }
+      }
+      if (error) return { modules: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        modules: [],
+        error: err instanceof Error ? err.message : 'Failed to load modules.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { modules: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// Fetch ALL lessons for a module (admin management).
+export async function getAdminLessons(
+  moduleId: string,
+): Promise<{ lessons: Lesson[]; source: DataSource; error?: string | null }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('lessons')
+        .select('*')
+        .eq('module_id', moduleId)
+        .order('position', { ascending: true })
+
+      if (!error && data) {
+        return { lessons: data as Lesson[], source: { kind: 'supabase' } }
+      }
+      if (error) return { lessons: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        lessons: [],
+        error: err instanceof Error ? err.message : 'Failed to load lessons.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { lessons: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
 }
 
 // Fetch resources for a lesson. Falls back to mock data.
@@ -847,6 +952,503 @@ export async function getCourseProgress(
   return { progress: null, source: { kind: 'mock' } }
 }
 
+// --- Programmes (admin CRUD) --------------------------------------------------
+
+export async function createProgramme(
+  input: Omit<Database['public']['Tables']['programmes']['Insert'], 'id'>,
+): Promise<{ programme: Programme | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('programmes')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { programme: data as Programme, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { programme: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        programme: null,
+        error: err instanceof Error ? err.message : 'Failed to create programme.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { programme: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateProgramme(
+  programmeId: string,
+  input: Database['public']['Tables']['programmes']['Update'],
+): Promise<{ programme: Programme | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('programmes')
+        .update(input as never)
+        .eq('id', programmeId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { programme: data as Programme, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { programme: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        programme: null,
+        error: err instanceof Error ? err.message : 'Failed to update programme.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { programme: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteProgramme(
+  programmeId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('programmes').delete().eq('id', programmeId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete programme.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Courses (admin CRUD) -----------------------------------------------------
+
+export async function createCourse(
+  input: Omit<Database['public']['Tables']['courses']['Insert'], 'id'>,
+): Promise<{ course: Course | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('courses')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { course: data as Course, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { course: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        course: null,
+        error: err instanceof Error ? err.message : 'Failed to create course.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { course: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateCourse(
+  courseId: string,
+  input: Database['public']['Tables']['courses']['Update'],
+): Promise<{ course: Course | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('courses')
+        .update(input as never)
+        .eq('id', courseId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { course: data as Course, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { course: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        course: null,
+        error: err instanceof Error ? err.message : 'Failed to update course.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { course: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteCourse(
+  courseId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('courses').delete().eq('id', courseId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete course.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Modules (admin CRUD) -----------------------------------------------------
+
+export async function createModule(
+  input: Omit<Database['public']['Tables']['modules']['Insert'], 'id'>,
+): Promise<{ module: Module | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('modules')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { module: data as Module, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { module: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        module: null,
+        error: err instanceof Error ? err.message : 'Failed to create module.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { module: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateModule(
+  moduleId: string,
+  input: Database['public']['Tables']['modules']['Update'],
+): Promise<{ module: Module | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('modules')
+        .update(input as never)
+        .eq('id', moduleId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { module: data as Module, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { module: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        module: null,
+        error: err instanceof Error ? err.message : 'Failed to update module.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { module: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteModule(
+  moduleId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('modules').delete().eq('id', moduleId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete module.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Lessons (admin CRUD) -----------------------------------------------------
+
+export async function createLesson(
+  input: Omit<Database['public']['Tables']['lessons']['Insert'], 'id'>,
+): Promise<{ lesson: Lesson | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('lessons')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { lesson: data as Lesson, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { lesson: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        lesson: null,
+        error: err instanceof Error ? err.message : 'Failed to create lesson.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { lesson: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateLesson(
+  lessonId: string,
+  input: Database['public']['Tables']['lessons']['Update'],
+): Promise<{ lesson: Lesson | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('lessons')
+        .update(input as never)
+        .eq('id', lessonId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { lesson: data as Lesson, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { lesson: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        lesson: null,
+        error: err instanceof Error ? err.message : 'Failed to update lesson.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { lesson: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteLesson(
+  lessonId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('lessons').delete().eq('id', lessonId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete lesson.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Lesson resources (admin CRUD) --------------------------------------------
+
+export async function createLessonResource(
+  input: Omit<Database['public']['Tables']['lesson_resources']['Insert'], 'id'>,
+): Promise<{ resource: LessonResource | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('lesson_resources')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { resource: data as LessonResource, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { resource: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        resource: null,
+        error: err instanceof Error ? err.message : 'Failed to create lesson resource.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { resource: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateLessonResource(
+  resourceId: string,
+  input: Database['public']['Tables']['lesson_resources']['Update'],
+): Promise<{ resource: LessonResource | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('lesson_resources')
+        .update(input as never)
+        .eq('id', resourceId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { resource: data as LessonResource, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { resource: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        resource: null,
+        error: err instanceof Error ? err.message : 'Failed to update lesson resource.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { resource: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteLessonResource(
+  resourceId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('lesson_resources').delete().eq('id', resourceId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete lesson resource.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Announcements -------------------------------------------------------------
+
+export type Announcement = Database['public']['Tables']['announcements']['Row']
+
+export async function getAnnouncements(): Promise<{ announcements: Announcement[]; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('announcements')
+        .select('*')
+        .eq('is_published', true)
+        .order('published_at', { ascending: false })
+
+      if (!error && data) {
+        return { announcements: data as Announcement[], source: { kind: 'supabase' } }
+      }
+    } catch {
+      // Fall through to mock.
+    }
+  }
+
+  return { announcements: [], source: { kind: 'mock' } }
+}
+
+export async function createAnnouncement(
+  input: Omit<Database['public']['Tables']['announcements']['Insert'], 'id'>,
+): Promise<{ announcement: Announcement | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('announcements')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { announcement: data as Announcement, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { announcement: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        announcement: null,
+        error: err instanceof Error ? err.message : 'Failed to create announcement.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { announcement: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateAnnouncement(
+  announcementId: string,
+  input: Database['public']['Tables']['announcements']['Update'],
+): Promise<{ announcement: Announcement | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('announcements')
+        .update(input as never)
+        .eq('id', announcementId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { announcement: data as Announcement, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { announcement: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        announcement: null,
+        error: err instanceof Error ? err.message : 'Failed to update announcement.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { announcement: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteAnnouncement(
+  announcementId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('announcements').delete().eq('id', announcementId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete announcement.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Audit logs ----------------------------------------------------------------
+
+export type AuditLog = Database['public']['Tables']['audit_logs']['Row']
+
+export async function getAuditLogs(): Promise<{ logs: AuditLog[]; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('audit_logs')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (!error && data) {
+        return { logs: data as AuditLog[], source: { kind: 'supabase' } }
+      }
+    } catch {
+      // Fall through to empty mock.
+    }
+  }
+
+  return { logs: [], source: { kind: 'mock' } }
+}
+
+export async function createAuditLog(
+  input: Omit<Database['public']['Tables']['audit_logs']['Insert'], 'id'>,
+): Promise<{ log: AuditLog | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('audit_logs')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { log: data as AuditLog, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { log: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        log: null,
+        error: err instanceof Error ? err.message : 'Failed to create audit log.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { log: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
 // --- Video playback ----------------------------------------------------------
 
 export async function getVideoPlaybackProgress(
@@ -984,6 +1586,107 @@ export async function getAssessments(): Promise<{ assessments: Assessment[]; sou
   }
 }
 
+// Fetch ALL assessments for admin management. Surfaces database errors.
+export async function getAdminAssessments(): Promise<{
+  assessments: Assessment[]
+  source: DataSource
+  error?: string | null
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessments')
+        .select('*')
+        .order('position', { ascending: true })
+
+      if (!error && data) {
+        return { assessments: data as Assessment[], source: { kind: 'supabase' } }
+      }
+      if (error) return { assessments: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        assessments: [],
+        error: err instanceof Error ? err.message : 'Failed to load assessments.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return {
+    assessments: [],
+    error: 'Supabase not configured.',
+    source: { kind: 'supabase' },
+  }
+}
+
+export async function createAssessment(
+  input: Omit<Database['public']['Tables']['assessments']['Insert'], 'id'>,
+): Promise<{ assessment: Assessment | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessments')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { assessment: data as Assessment, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { assessment: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        assessment: null,
+        error: err instanceof Error ? err.message : 'Failed to create assessment.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { assessment: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateAssessment(
+  assessmentId: string,
+  input: Database['public']['Tables']['assessments']['Update'],
+): Promise<{ assessment: Assessment | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessments')
+        .update(input as never)
+        .eq('id', assessmentId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { assessment: data as Assessment, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { assessment: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        assessment: null,
+        error: err instanceof Error ? err.message : 'Failed to update assessment.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { assessment: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteAssessment(
+  assessmentId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('assessments').delete().eq('id', assessmentId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete assessment.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
 export async function getAssessmentScenarios(
   assessmentId: string,
 ): Promise<{ scenarios: AssessmentScenario[]; source: DataSource }> {
@@ -1014,6 +1717,125 @@ export async function getAssessmentScenarios(
     scenarios: scenarios as AssessmentScenario[],
     source: { kind: 'mock' },
   }
+}
+
+// Fetch ALL scenarios for an assessment for admin management (includes answer_key).
+// Surfaces database errors instead of swallowing them.
+export async function getAdminAssessmentScenarios(
+  assessmentId: string,
+): Promise<{
+  scenarios: AssessmentScenario[]
+  source: DataSource
+  error?: string | null
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessment_scenarios')
+        .select('*')
+        .eq('assessment_id', assessmentId)
+        .order('position', { ascending: true })
+
+      if (!error && data) {
+        return { scenarios: data as AssessmentScenario[], source: { kind: 'supabase' } }
+      }
+      if (error) return { scenarios: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        scenarios: [],
+        error: err instanceof Error ? err.message : 'Failed to load scenarios.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return {
+    scenarios: [],
+    error: 'Supabase not configured.',
+    source: { kind: 'supabase' },
+  }
+}
+
+export async function createAssessmentScenario(
+  input: Omit<Database['public']['Tables']['assessment_scenarios']['Insert'], 'id'>,
+): Promise<{
+  scenario: AssessmentScenario | null
+  error: string | null
+  source: DataSource
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessment_scenarios')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { scenario: data as AssessmentScenario, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { scenario: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        scenario: null,
+        error: err instanceof Error ? err.message : 'Failed to create scenario.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { scenario: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateAssessmentScenario(
+  scenarioId: string,
+  input: Database['public']['Tables']['assessment_scenarios']['Update'],
+): Promise<{
+  scenario: AssessmentScenario | null
+  error: string | null
+  source: DataSource
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessment_scenarios')
+        .update(input as never)
+        .eq('id', scenarioId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { scenario: data as AssessmentScenario, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { scenario: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        scenario: null,
+        error: err instanceof Error ? err.message : 'Failed to update scenario.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { scenario: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteAssessmentScenario(
+  scenarioId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase
+        .from('assessment_scenarios')
+        .delete()
+        .eq('id', scenarioId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        error: err instanceof Error ? err.message : 'Failed to delete scenario.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
 }
 
 export async function getAssessmentAttempt(
@@ -1220,6 +2042,206 @@ export async function isAssessmentPassed(
   return { passed, source: { kind: 'mock' } }
 }
 
+// --- Enrolments (admin CRUD) -------------------------------------------------
+
+export type Enrolment = Database['public']['Tables']['enrolments']['Row']
+
+export async function getAdminEnrolments(): Promise<{
+  enrolments: Enrolment[]
+  source: DataSource
+  error?: string | null
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('enrolments')
+        .select('*')
+        .order('enrolled_at', { ascending: false })
+
+      if (!error && data) {
+        return { enrolments: data as Enrolment[], source: { kind: 'supabase' } }
+      }
+      if (error) return { enrolments: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        enrolments: [],
+        error: err instanceof Error ? err.message : 'Failed to load enrolments.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { enrolments: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function createEnrolment(
+  input: Omit<Database['public']['Tables']['enrolments']['Insert'], 'id'>,
+): Promise<{ enrolment: Enrolment | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('enrolments')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { enrolment: data as Enrolment, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { enrolment: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        enrolment: null,
+        error: err instanceof Error ? err.message : 'Failed to create enrolment.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { enrolment: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateEnrolment(
+  enrolmentId: string,
+  input: Database['public']['Tables']['enrolments']['Update'],
+): Promise<{ enrolment: Enrolment | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('enrolments')
+        .update(input as never)
+        .eq('id', enrolmentId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { enrolment: data as Enrolment, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { enrolment: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        enrolment: null,
+        error: err instanceof Error ? err.message : 'Failed to update enrolment.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { enrolment: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteEnrolment(
+  enrolmentId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('enrolments').delete().eq('id', enrolmentId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete enrolment.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+// --- Submissions (admin CRUD, backed by assessment_attempts) -----------------
+
+export type Submission = Database['public']['Tables']['assessment_attempts']['Row']
+
+export async function getAdminSubmissions(): Promise<{
+  submissions: Submission[]
+  source: DataSource
+  error?: string | null
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessment_attempts')
+        .select('*')
+        .order('started_at', { ascending: false })
+
+      if (!error && data) {
+        return { submissions: data as Submission[], source: { kind: 'supabase' } }
+      }
+      if (error) return { submissions: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        submissions: [],
+        error: err instanceof Error ? err.message : 'Failed to load submissions.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { submissions: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function createSubmission(
+  input: Omit<Database['public']['Tables']['assessment_attempts']['Insert'], 'id'>,
+): Promise<{ submission: Submission | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessment_attempts')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { submission: data as Submission, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { submission: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        submission: null,
+        error: err instanceof Error ? err.message : 'Failed to create submission.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { submission: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateSubmission(
+  submissionId: string,
+  input: Database['public']['Tables']['assessment_attempts']['Update'],
+): Promise<{ submission: Submission | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('assessment_attempts')
+        .update(input as never)
+        .eq('id', submissionId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { submission: data as Submission, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { submission: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        submission: null,
+        error: err instanceof Error ? err.message : 'Failed to update submission.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { submission: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteSubmission(
+  submissionId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('assessment_attempts').delete().eq('id', submissionId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete submission.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
 // --- Grading, rubrics, reassessment, portfolio -------------------------------
 
 export async function getRubrics(): Promise<{ rubrics: Rubric[]; source: DataSource }> {
@@ -1265,6 +2287,187 @@ export async function getRubricCriteria(
     criteria: (MOCK_RUBRIC_CRITERIA as RubricCriterion[]).filter((c) => c.rubric_id === rubricId),
     source: { kind: 'mock' },
   }
+}
+
+// --- Rubrics (admin CRUD) -----------------------------------------------------
+
+export async function getAdminRubrics(): Promise<{
+  rubrics: Rubric[]
+  source: DataSource
+  error?: string | null
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('rubrics')
+        .select('*')
+        .order('created_at', { ascending: false })
+
+      if (!error && data) {
+        return { rubrics: data as Rubric[], source: { kind: 'supabase' } }
+      }
+      if (error) return { rubrics: [], error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        rubrics: [],
+        error: err instanceof Error ? err.message : 'Failed to load rubrics.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { rubrics: [], error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function createRubric(
+  input: Omit<Database['public']['Tables']['rubrics']['Insert'], 'id'>,
+): Promise<{ rubric: Rubric | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('rubrics')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { rubric: data as Rubric, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { rubric: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        rubric: null,
+        error: err instanceof Error ? err.message : 'Failed to create rubric.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { rubric: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateRubric(
+  rubricId: string,
+  input: Database['public']['Tables']['rubrics']['Update'],
+): Promise<{ rubric: Rubric | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('rubrics')
+        .update(input as never)
+        .eq('id', rubricId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { rubric: data as Rubric, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { rubric: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        rubric: null,
+        error: err instanceof Error ? err.message : 'Failed to update rubric.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { rubric: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteRubric(
+  rubricId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('rubrics').delete().eq('id', rubricId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete rubric.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function createRubricCriterion(
+  input: Omit<Database['public']['Tables']['rubric_criteria']['Insert'], 'id'>,
+): Promise<{
+  criterion: RubricCriterion | null
+  error: string | null
+  source: DataSource
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('rubric_criteria')
+        .insert(input as never)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { criterion: data as RubricCriterion, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { criterion: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        criterion: null,
+        error: err instanceof Error ? err.message : 'Failed to create rubric criterion.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { criterion: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function updateRubricCriterion(
+  criterionId: string,
+  input: Database['public']['Tables']['rubric_criteria']['Update'],
+): Promise<{
+  criterion: RubricCriterion | null
+  error: string | null
+  source: DataSource
+}> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('rubric_criteria')
+        .update(input as never)
+        .eq('id', criterionId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { criterion: data as RubricCriterion, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { criterion: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        criterion: null,
+        error: err instanceof Error ? err.message : 'Failed to update rubric criterion.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { criterion: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deleteRubricCriterion(
+  criterionId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase
+        .from('rubric_criteria')
+        .delete()
+        .eq('id', criterionId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        error: err instanceof Error ? err.message : 'Failed to delete rubric criterion.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
 }
 
 export async function getGrades(): Promise<{ grades: AssessmentGrade[]; source: DataSource }> {
@@ -1439,6 +2642,49 @@ export async function addPortfolioItem(
     updated_at: new Date().toISOString(),
   }
   return { item: newItem, error: null, source: { kind: 'mock' } }
+}
+
+export async function updatePortfolioItem(
+  itemId: string,
+  input: Database['public']['Tables']['portfolio_items']['Update'],
+): Promise<{ item: PortfolioItem | null; error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { data, error } = await supabase
+        .from('portfolio_items')
+        .update(input as never)
+        .eq('id', itemId)
+        .select()
+        .single()
+
+      if (!error && data) {
+        return { item: data as PortfolioItem, error: null, source: { kind: 'supabase' } }
+      }
+      if (error) return { item: null, error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return {
+        item: null,
+        error: err instanceof Error ? err.message : 'Failed to update portfolio item.',
+        source: { kind: 'supabase' },
+      }
+    }
+  }
+  return { item: null, error: 'Supabase not configured.', source: { kind: 'supabase' } }
+}
+
+export async function deletePortfolioItem(
+  itemId: string,
+): Promise<{ error: string | null; source: DataSource }> {
+  if (isSupabaseReady && supabase) {
+    try {
+      const { error } = await supabase.from('portfolio_items').delete().eq('id', itemId)
+      if (!error) return { error: null, source: { kind: 'supabase' } }
+      return { error: error.message, source: { kind: 'supabase' } }
+    } catch (err: unknown) {
+      return { error: err instanceof Error ? err.message : 'Failed to delete portfolio item.', source: { kind: 'supabase' } }
+    }
+  }
+  return { error: 'Supabase not configured.', source: { kind: 'supabase' } }
 }
 
 // --- Final projects ---------------------------------------------------------

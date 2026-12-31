@@ -138,6 +138,7 @@ export function App() {
             <Route path="cohorts" element={<AdminCohortsPage />} />
             <Route path="challenges" element={<AdminChallengesPage />} />
             <Route path="assessments" element={<AdminAssessmentsPage />} />
+            <Route path="assessments/:assessmentId/scenarios" element={<AdminScenariosPage />} />
             <Route path="scenarios" element={<AdminScenariosPage />} />
             <Route path="grading" element={<AdminGradingPage />} />
             <Route path="rubrics" element={<AdminRubricsPage />} />

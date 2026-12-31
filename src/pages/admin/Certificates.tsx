@@ -1,22 +1,18 @@
 import * as React from 'react'
 import { PageLayout, PageHeader } from '@/components/layouts'
-import { Plus, Trash2, Save, Award } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Plus, Trash2, Save, Award, Lock } from 'lucide-react'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
-import { getPortfolioItems } from '@/lib/data'
-import type { Database } from '@/lib/database'
-
-type PortfolioItem = Database['public']['Tables']['portfolio_items']['Row']
-
-const STATUS_LABELS: Record<string, string> = {
-  active: 'Active',
-  issued: 'Issued',
-  archived: 'Archived',
-}
+import {
+  getPortfolioItems,
+  addPortfolioItem,
+  updatePortfolioItem,
+  deletePortfolioItem,
+  type PortfolioItem,
+} from '@/lib/data'
 
 export function AdminCertificatesPage() {
   const [items, setItems] = React.useState<PortfolioItem[]>([])
@@ -39,7 +35,7 @@ export function AdminCertificatesPage() {
       const { items: data } = await getPortfolioItems('profile-1')
       setItems(data)
     } catch {
-      setError('Failed to load certificates.')
+      setError('Failed to load portfolio items.')
     } finally {
       setLoading(false)
     }
@@ -47,7 +43,7 @@ export function AdminCertificatesPage() {
 
   function openCreate() {
     setEditing(null)
-    setForm({ title: '', description: '', assessment_id: null })
+    setForm({ title: '', description: '', artifact_url: '', assessment_id: null })
     setFormErrors({})
     setOpen(true)
   }
@@ -67,40 +63,45 @@ export function AdminCertificatesPage() {
 
     setSaving(true)
     try {
+      const payload = {
+        title: form.title,
+        description: form.description ?? null,
+        artifact_url: form.artifact_url ?? null,
+        assessment_id: form.assessment_id ?? null,
+      }
       if (editing) {
-        setItems((prev) =>
-          prev.map((i) => (i.id === editing.id ? { ...editing, ...form } : i)),
-        )
+        const { error } = await updatePortfolioItem(editing.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newItem: PortfolioItem = {
-          ...(form as Omit<PortfolioItem, 'id' | 'created_at' | 'updated_at' | 'profile_id'>),
-          id: 'port-' + Date.now(),
-          profile_id: 'profile-1',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setItems((prev) => [newItem, ...prev])
+        const { error } = await addPortfolioItem('profile-1', payload as never)
+        if (error) throw new Error(error)
       }
       setOpen(false)
       await loadItems()
-    } catch {
-      setError('Failed to save certificate.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save portfolio item.')
     } finally {
       setSaving(false)
     }
   }
 
   async function removeItem(item: PortfolioItem) {
-    if (!window.confirm(`Remove certificate "${item.title}"?`)) return
-    setItems((prev) => prev.filter((i) => i.id !== item.id))
+    if (!window.confirm(`Remove portfolio item "${item.title}"?`)) return
+    try {
+      const { error } = await deletePortfolioItem(item.id)
+      if (error) throw new Error(error)
+      await loadItems()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to remove portfolio item.')
+    }
   }
 
   if (loading) {
     return (
       <PageLayout>
-        <PageHeader eyebrow="Certificates" title="Loading certificates…" />
+        <PageHeader eyebrow="Portfolio" title="Loading portfolio items…" />
         <div className="flex h-full items-center justify-center text-slate-500">
-          Loading certificates…
+          Loading portfolio items…
         </div>
       </PageLayout>
     )
@@ -109,12 +110,12 @@ export function AdminCertificatesPage() {
   return (
     <PageLayout>
       <PageHeader
-        eyebrow="Certificates"
-        title="Badges & Certificates"
-        description="Manage issued badges and learner certificates."
+        eyebrow="Portfolio"
+        title="Learner Portfolio Items"
+        description="Manage learner portfolio items. Portfolio items are distinct from certificates — no certificates table exists in the schema."
         actions={
           <Button onClick={openCreate} leftIcon={<Plus className="h-4 w-4" />} disabled={saving}>
-            New certificate
+            New portfolio item
           </Button>
         }
       />
@@ -127,10 +128,32 @@ export function AdminCertificatesPage() {
         </div>
       )}
 
+      <Card className="p-4 border border-amber/20 bg-amber/5">
+        <div className="flex items-start gap-3">
+          <Lock className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+          <div>
+            <h3 className="font-semibold text-navy-900 text-sm">Portfolio items ≠ certificates</h3>
+            <p className="mt-1 text-sm text-slate-600">
+              This page manages learner <strong>portfolio items</strong> backed by the{' '}
+              <code className="font-mono text-slate-800">portfolio_items</code> table. There is no{' '}
+              <code className="font-mono text-slate-800">certificates</code> table in the schema, so
+              official certificate issuance, revocation, and QR-code generation are not yet supported.
+            </p>
+            <ul className="mt-3 text-sm text-slate-600 list-disc list-inside space-y-1">
+              <li>
+                Add a <code className="font-mono text-slate-800">certificates</code> table to the
+                schema before enabling certificate issuance/revocation/QR actions.
+              </li>
+              <li>Until then, those actions are blocked.</li>
+            </ul>
+          </div>
+        </div>
+      </Card>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {items.length === 0 ? (
           <div className="col-span-full border border-dashed border-slate-200 rounded-xl bg-slate-50 p-12 text-center">
-            <p className="text-slate-500 text-sm">No certificates yet. Issue your first certificate.</p>
+            <p className="text-slate-500 text-sm">No portfolio items yet. Add your first portfolio item.</p>
           </div>
         ) : (
           items.map((item) => (
@@ -155,10 +178,7 @@ export function AdminCertificatesPage() {
                 </div>
               </div>
               <div className="flex items-center justify-between mb-2">
-                <Badge variant="default">{STATUS_LABELS['issued']}</Badge>
-                <Link to={`/admin/certificates/${item.id}`}>
-                  <Button variant="ghost" size="sm">View</Button>
-                </Link>
+                <Badge variant="default">Portfolio</Badge>
               </div>
             </Card>
           ))
@@ -168,33 +188,42 @@ export function AdminCertificatesPage() {
       <Dialog
         open={open}
         onDismiss={() => setOpen(false)}
-        title={editing ? 'Edit certificate' : 'New certificate'}
-        description={editing ? 'Update certificate details.' : 'Issue a new learner certificate.'}
+        title={editing ? 'Edit portfolio item' : 'New portfolio item'}
+        description={editing ? 'Update portfolio item details.' : 'Add a new learner portfolio item.'}
+        className="max-w-2xl"
       >
-        <form onSubmit={(e) => { e.preventDefault(); saveItem() }}>
-          <div className="space-y-4">
-            <Input
-              label="Title"
-              required
-              value={form.title ?? ''}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              error={formErrors.title}
-            />
-            <Input
-              label="Description"
-              value={form.description ?? ''}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-            />
-          </div>
-          <div className="mt-6 flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving} isLoading={saving}>
-              {editing ? 'Save changes' : 'Issue certificate'}
-            </Button>
-          </div>
-        </form>
+        <div className="max-h-[85vh] overflow-y-auto space-y-6">
+          <form onSubmit={(e) => { e.preventDefault(); saveItem() }}>
+            <div className="space-y-4">
+              <Input
+                label="Title"
+                required
+                value={form.title ?? ''}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                error={formErrors.title}
+              />
+              <Input
+                label="Description"
+                value={form.description ?? ''}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+              <Input
+                label="Artifact URL"
+                value={form.artifact_url ?? ''}
+                onChange={(e) => setForm({ ...form, artifact_url: e.target.value || null })}
+                helperText="URL to the learner's artifact or evidence"
+              />
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving} isLoading={saving}>
+                {editing ? 'Save changes' : 'Add item'}
+              </Button>
+            </div>
+          </form>
+        </div>
       </Dialog>
     </PageLayout>
   )

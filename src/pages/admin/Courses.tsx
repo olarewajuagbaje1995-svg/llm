@@ -1,12 +1,18 @@
 import * as React from 'react'
-import { Plus, Trash2, Save } from 'lucide-react'
+import { Plus, Trash2, Save, ArrowRight } from 'lucide-react'
 import { PageLayout, PageHeader } from '@/components/layouts'
+import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/Button'
-import { Input } from '@/components/ui/Input'
+import { Input, Select, Textarea } from '@/components/ui/Input'
 import { Badge, Alert } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
-import { getProgrammes, getCourses } from '@/lib/data'
+import {
+  getAdminProgrammes,
+  getAdminCourses,
+  createCourse,
+  updateCourse,
+} from '@/lib/data'
 import type { Database } from '@/lib/database'
 
 type Course = Database['public']['Tables']['courses']['Row']
@@ -47,9 +53,17 @@ export function AdminCoursesPage() {
     setLoading(true)
     setError(null)
     try {
-      const { programmes: progData } = await getProgrammes()
+      const { programmes: progData, error: progError } = await getAdminProgrammes()
+      if (progError) {
+        setError(progError)
+        return
+      }
       setProgrammes(progData.map((p) => ({ id: p.id, title: p.title })))
-      const { courses: courseData } = await getCourses()
+      const { courses: courseData, error: courseError } = await getAdminCourses()
+      if (courseError) {
+        setError(courseError)
+        return
+      }
       setCourses(courseData)
     } catch {
       setError('Failed to load courses.')
@@ -87,23 +101,24 @@ export function AdminCoursesPage() {
     if (!validateForm()) return
     setSaving(true)
     try {
+      const payload = {
+        title: form.title,
+        slug: form.slug,
+        description: form.description,
+        status: form.status,
+        programme_id: form.programme_id,
+      }
       if (editing) {
-        setCourses((prev) =>
-          prev.map((c) => (c.id === editing.id ? { ...editing, ...form } : c)),
-        )
+        const { error } = await updateCourse(editing.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newCourse: Course = {
-          ...(form as Omit<Course, 'id'>),
-          id: 'course-' + Date.now(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setCourses((prev) => [newCourse, ...prev])
+        const { error } = await createCourse(payload as never)
+        if (error) throw new Error(error)
       }
       setOpen(false)
       await loadData()
-    } catch {
-      setError('Failed to save course.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save course.')
     } finally {
       setSaving(false)
     }
@@ -111,11 +126,11 @@ export function AdminCoursesPage() {
 
   async function toggleStatus(course: Course, nextStatus: Status) {
     try {
-      setCourses((prev) =>
-        prev.map((c) => (c.id === course.id ? { ...c, status: nextStatus } : c)),
-      )
-    } catch {
-      setError('Failed to update status.')
+      const { error } = await updateCourse(course.id, { status: nextStatus } as never)
+      if (error) throw new Error(error)
+      await loadData()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update status.')
     }
   }
 
@@ -210,52 +225,72 @@ export function AdminCoursesPage() {
                 >
                   {course.status === 'published' ? 'Unpublish' : 'Publish'}
                 </Button>
+                <Link
+                  to={`/admin/modules?course=${course.id}`}
+                  className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-navy-900"
+                  aria-label={`Modules & Lessons for ${course.title}`}
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
             </Card>
           ))
         )}
       </div>
 
-      <Dialog open={open} onDismiss={() => setOpen(false)} title={editing ? 'Edit course' : 'New course'} description={editing ? 'Update course details.' : 'Create a new course.'}>
-        <form onSubmit={(e) => { e.preventDefault(); saveCourse() }}>
-          <div className="space-y-4">
-            <Input
-              label="Programme"
-              required
-              value={form.programme_id ?? ''}
-              onChange={(e) => setForm({ ...form, programme_id: e.target.value })}
-              error={formErrors.programme_id}
-            />
-            <Input
-              label="Title"
-              required
-              value={form.title ?? ''}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              error={formErrors.title}
-            />
-            <Input
-              label="Slug"
-              required
-              value={form.slug ?? ''}
-              onChange={(e) => setForm({ ...form, slug: e.target.value })}
-              error={formErrors.slug}
-              helperText="Lowercase, numbers, and hyphens only"
-            />
-            <Input
-              label="Description"
-              value={form.description ?? ''}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-            />
-          </div>
-          <div className="mt-6 flex justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={saving} isLoading={saving}>
-              {editing ? 'Save changes' : 'Create course'}
-            </Button>
-          </div>
-        </form>
+      <Dialog
+        open={open}
+        onDismiss={() => setOpen(false)}
+        title={editing ? 'Edit course' : 'New course'}
+        description={editing ? 'Update course details.' : 'Create a new course.'}
+        className="max-w-2xl"
+      >
+        <div className="max-h-[85vh] overflow-y-auto space-y-6">
+          <form onSubmit={(e) => { e.preventDefault(); saveCourse() }}>
+            <div className="space-y-4">
+              <Select
+                label="Programme"
+                required
+                value={form.programme_id ?? ''}
+                onChange={(e) => setForm({ ...form, programme_id: e.target.value })}
+                error={formErrors.programme_id}
+              >
+                <option value="">Select a programme</option>
+                {programmes.map((p) => (
+                  <option key={p.id} value={p.id}>{p.title}</option>
+                ))}
+              </Select>
+              <Input
+                label="Title"
+                required
+                value={form.title ?? ''}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                error={formErrors.title}
+              />
+              <Input
+                label="Slug"
+                required
+                value={form.slug ?? ''}
+                onChange={(e) => setForm({ ...form, slug: e.target.value })}
+                error={formErrors.slug}
+                helperText="Lowercase, numbers, and hyphens only"
+              />
+              <Textarea
+                label="Description"
+                value={form.description ?? ''}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+              />
+            </div>
+            <div className="mt-6 flex justify-end gap-2">
+              <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
+                Cancel
+              </Button>
+              <Button type="submit" disabled={saving} isLoading={saving}>
+                {editing ? 'Save changes' : 'Create course'}
+              </Button>
+            </div>
+          </form>
+        </div>
       </Dialog>
     </PageLayout>
   )

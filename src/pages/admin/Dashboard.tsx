@@ -10,9 +10,10 @@ import { Link } from 'react-router-dom'
 import { PageLayout, PageHeader, StatCard } from '@/components/layouts'
 import { Button } from '@/components/ui/Button'
 import {
-  getProgrammes,
-  getCourses,
-  getAssessments,
+  getAdminProgrammes,
+  getAdminCourses,
+  getAdminAssessments,
+  getAdminEnrolments,
 } from '@/lib/data'
 
 export function AdminDashboardPage() {
@@ -20,7 +21,13 @@ export function AdminDashboardPage() {
     programmes: number
     courses: number
     assessments: number
-  }>({ programmes: 0, courses: 0, assessments: 0 })
+    enrolments: number
+  }>({
+    programmes: 0,
+    courses: 0,
+    assessments: 0,
+    enrolments: 0,
+  })
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
 
@@ -32,19 +39,29 @@ export function AdminDashboardPage() {
     setLoading(true)
     setError(null)
     try {
-      const [programmesResult, coursesResult, assessmentsResult] =
-        await Promise.all([
-          getProgrammes(),
-          getCourses(),
-          getAssessments(),
-        ])
+      const [
+        programmesResult,
+        coursesResult,
+        assessmentsResult,
+        enrolmentsResult,
+      ] = await Promise.all([
+        getAdminProgrammes(),
+        getAdminCourses(),
+        getAdminAssessments(),
+        getAdminEnrolments(),
+      ])
+      if (programmesResult.error) throw new Error(programmesResult.error)
+      if (coursesResult.error) throw new Error(coursesResult.error)
+      if (assessmentsResult.error) throw new Error(assessmentsResult.error)
+      if (enrolmentsResult.error) throw new Error(enrolmentsResult.error)
       setStats({
         programmes: programmesResult.programmes.length,
         courses: coursesResult.courses.length,
         assessments: assessmentsResult.assessments.length,
+        enrolments: enrolmentsResult.enrolments.length,
       })
-    } catch {
-      setError('Failed to load dashboard data.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to load dashboard data.')
     } finally {
       setLoading(false)
     }
@@ -96,9 +113,9 @@ export function AdminDashboardPage() {
         />
         <StatCard
           label="Active enrolments"
-          value="—"
+          value={stats.enrolments}
           icon={<Users className="h-5 w-5" />}
-          caption="No enrolments yet"
+          caption={stats.enrolments === 0 ? 'No enrolments yet' : undefined}
         />
       </section>
 

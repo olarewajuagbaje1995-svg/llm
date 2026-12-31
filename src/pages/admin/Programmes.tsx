@@ -6,7 +6,12 @@ import { Input } from '@/components/ui/Input'
 import { Badge, Alert } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
-import { getProgrammes } from '@/lib/data'
+import {
+  getAdminProgrammes,
+  createProgramme,
+  updateProgramme,
+  deleteProgramme,
+} from '@/lib/data'
 import type { Database } from '@/lib/database'
 
 type Programme = Database['public']['Tables']['programmes']['Row']
@@ -46,7 +51,11 @@ export function AdminProgrammesPage() {
     setLoading(true)
     setError(null)
     try {
-      const { programmes: data } = await getProgrammes()
+      const { programmes: data, error } = await getAdminProgrammes()
+      if (error) {
+        setError(error)
+        return
+      }
       setProgrammes(data)
     } catch {
       setError('Failed to load programmes.')
@@ -85,23 +94,25 @@ export function AdminProgrammesPage() {
     if (!validateForm()) return
     setSaving(true)
     try {
+      const payload = {
+        title: form.title,
+        slug: form.slug,
+        description: form.description,
+        status: form.status,
+        price: form.price,
+        currency: form.currency,
+      }
       if (editing) {
-        setProgrammes((prev) =>
-          prev.map((p) => (p.id === editing.id ? { ...editing, ...form } : p)),
-        )
+        const { error } = await updateProgramme(editing.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newProgramme: Programme = {
-          ...(form as Omit<Programme, 'id'>),
-          id: 'prog-' + Date.now(),
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        setProgrammes((prev) => [newProgramme, ...prev])
+        const { error } = await createProgramme(payload as never)
+        if (error) throw new Error(error)
       }
       setOpen(false)
       await loadProgrammes()
-    } catch {
-      setError('Failed to save programme.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save programme.')
     } finally {
       setSaving(false)
     }
@@ -109,17 +120,23 @@ export function AdminProgrammesPage() {
 
   async function toggleStatus(programme: Programme, nextStatus: Status) {
     try {
-      setProgrammes((prev) =>
-        prev.map((p) => (p.id === programme.id ? { ...p, status: nextStatus } : p)),
-      )
-    } catch {
-      setError('Failed to update status.')
+      const { error } = await updateProgramme(programme.id, { status: nextStatus } as never)
+      if (error) throw new Error(error)
+      await loadProgrammes()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update status.')
     }
   }
 
   async function archiveProgramme(programme: Programme) {
     if (!window.confirm(`Archive "${programme.title}"?`)) return
-    await toggleStatus(programme, 'archived')
+    try {
+      const { error } = await deleteProgramme(programme.id)
+      if (error) throw new Error(error)
+      await loadProgrammes()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to archive programme.')
+    }
   }
 
   if (loading) {
@@ -224,7 +241,7 @@ export function AdminProgrammesPage() {
         )}
       </div>
 
-      <Dialog open={open} onDismiss={() => setOpen(false)} title={editing ? 'Edit programme' : 'New programme'} description={editing ? 'Update programme details.' : 'Create a new academic programme.'}>
+      <Dialog open={open} onDismiss={() => setOpen(false)} title={editing ? 'Edit programme' : 'New programme'} description={editing ? 'Update programme details.' : 'Create a new academic programme.'} className="max-w-2xl">
         <form onSubmit={(e) => { e.preventDefault(); saveProgramme() }}>
           <div className="space-y-4">
             <Input

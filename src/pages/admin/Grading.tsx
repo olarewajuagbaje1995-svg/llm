@@ -3,9 +3,9 @@ import { PageLayout, PageHeader } from '@/components/layouts'
 import { Card } from '@/components/ui/Card'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
+import { Select } from '@/components/ui/Input'
 import { useAuth } from '@/components/auth/AuthProvider'
 import { getGrades, getRubrics, getRubricCriteria, publishGrade } from '@/lib/data'
-import { MockIndicator } from '@/components/ui/MockIndicator'
 
 export function AdminGradingPage() {
   const { user } = useAuth()
@@ -123,20 +123,20 @@ export function AdminGradingPage() {
       <Card className="grid gap-4 sm:grid-cols-12 items-start">
         <div className="sm:col-span-4 space-y-3">
           <h3 className="text-sm font-semibold text-navy-900">Rubric</h3>
-          <select
+          <Select
             value={selectedRubric ?? ''}
             onChange={(e) => {
               setSelectedRubric(e.target.value || null)
               if (e.target.value) loadCriteria(e.target.value)
             }}
-            className="rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
           >
             {rubrics.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.title}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div className="sm:col-span-4 space-y-3">
@@ -145,7 +145,7 @@ export function AdminGradingPage() {
             value={score}
             onChange={(e) => setScore(e.target.value)}
             placeholder="0–100"
-            className="rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
+            className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
           />
         </div>
 
@@ -155,7 +155,7 @@ export function AdminGradingPage() {
             value={feedback}
             onChange={(e) => setFeedback(e.target.value)}
             rows={2}
-            className="rounded-md border border-slate-200 bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
+            className="block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-slate-900 focus:outline-none focus:ring-2 focus:ring-warm-500 focus:border-transparent"
           />
         </div>
       </Card>
@@ -190,6 +190,7 @@ export function AdminGradingPage() {
                       size="sm"
                       disabled={publishing.has(g.id) || !selectedRubric}
                       onClick={() => handlePublish(g.id)}
+                      className="bg-[#101D35] text-[#C6A34A] hover:bg-[#101D35]/90 hover:text-[#C6A34A]"
                     >
                       {publishing.has(g.id) ? 'Publishing…' : 'Publish grade'}
                     </Button>
@@ -202,11 +203,8 @@ export function AdminGradingPage() {
       </div>
 
       <p className="text-xs text-slate-400">
-        Grading is performed by staff ({staffId}). In preview mode all data is
-        mock and no grades are persisted.
+        Grading is performed by staff ({staffId}).
       </p>
-
-      <MockIndicator message="Preview mode — grading data is mock." />
     </PageLayout>
   )
 }

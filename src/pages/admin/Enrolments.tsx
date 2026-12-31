@@ -5,6 +5,13 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { Badge } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
+import {
+  getAdminEnrolments,
+  createEnrolment,
+  updateEnrolment,
+  deleteEnrolment,
+  type Enrolment,
+} from '@/lib/data'
 
 type EnrolmentStatus = 'active' | 'suspended' | 'completed' | 'withdrawn' | 'refunded'
 
@@ -24,40 +31,6 @@ const STATUS_VARIANTS: Record<EnrolmentStatus, 'default' | 'secondary' | 'succes
   refunded: 'error',
 }
 
-interface Enrolment {
-  id: string
-  student_id: string
-  programme_id: string
-  cohort_id: string | null
-  enrolment_reference: string
-  status: EnrolmentStatus
-  enrolled_at: string
-  completed_at: string | null
-}
-
-const MOCK_ENROLMENTS: Enrolment[] = [
-  {
-    id: 'enr-1',
-    student_id: 'IDP-2024-00123',
-    programme_id: 'prog-1',
-    cohort_id: null,
-    enrolment_reference: 'IDP-2024-00123-ENR',
-    status: 'active',
-    enrolled_at: '2025-01-06T00:00:00Z',
-    completed_at: null,
-  },
-  {
-    id: 'enr-2',
-    student_id: 'IDP-2024-00123',
-    programme_id: 'prog-2',
-    cohort_id: null,
-    enrolment_reference: 'IDP-2024-00123-ENR-2',
-    status: 'active',
-    enrolled_at: '2025-01-06T00:00:00Z',
-    completed_at: null,
-  },
-]
-
 export function AdminEnrolmentsPage() {
   const [enrolments, setEnrolments] = React.useState<Enrolment[]>([])
   const [loading, setLoading] = React.useState(true)
@@ -76,7 +49,12 @@ export function AdminEnrolmentsPage() {
     setLoading(true)
     setError(null)
     try {
-      setEnrolments(MOCK_ENROLMENTS)
+      const { enrolments: data, error } = await getAdminEnrolments()
+      if (error) {
+        setError(error)
+        return
+      }
+      setEnrolments(data)
     } catch {
       setError('Failed to load enrolments.')
     } finally {
@@ -108,37 +86,50 @@ export function AdminEnrolmentsPage() {
 
     setSaving(true)
     try {
+      const payload = {
+        profile_id: form.student_id,
+        programme_id: form.programme_id,
+        cohort_id: form.cohort_id || null,
+        enrolment_reference: form.enrolment_reference,
+        status: form.status,
+        enrolled_at: form.enrolled_at || new Date().toISOString(),
+        completed_at: form.completed_at || null,
+      }
       if (editing) {
-        setEnrolments((prev) =>
-          prev.map((e) => (e.id === editing.id ? { ...editing, ...form } : e)),
-        )
+        const { error } = await updateEnrolment(editing.id, payload as never)
+        if (error) throw new Error(error)
       } else {
-        const newEnrolment: Enrolment = {
-          ...(form as Omit<Enrolment, 'id'>),
-          id: 'enr-' + Date.now(),
-          enrolled_at: new Date().toISOString(),
-          completed_at: null,
-        }
-        setEnrolments((prev) => [newEnrolment, ...prev])
+        const { error } = await createEnrolment(payload as never)
+        if (error) throw new Error(error)
       }
       setOpen(false)
       await loadEnrolments()
-    } catch {
-      setError('Failed to save enrolment.')
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to save enrolment.')
     } finally {
       setSaving(false)
     }
   }
 
   async function updateStatus(enrolment: Enrolment, nextStatus: EnrolmentStatus) {
-    setEnrolments((prev) =>
-      prev.map((e) => (e.id === enrolment.id ? { ...e, status: nextStatus } : e)),
-    )
+    try {
+      const { error } = await updateEnrolment(enrolment.id, { status: nextStatus } as never)
+      if (error) throw new Error(error)
+      await loadEnrolments()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to update status.')
+    }
   }
 
   async function removeEnrolment(enrolment: Enrolment) {
     if (!window.confirm(`Remove enrolment "${enrolment.enrolment_reference}"?`)) return
-    setEnrolments((prev) => prev.filter((e) => e.id !== enrolment.id))
+    try {
+      const { error } = await deleteEnrolment(enrolment.id)
+      if (error) throw new Error(error)
+      await loadEnrolments()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to remove enrolment.')
+    }
   }
 
   if (loading) {
@@ -201,8 +192,8 @@ export function AdminEnrolmentsPage() {
                   <td className="p-4 text-sm text-slate-600">{enrolment.programme_id}</td>
                   <td className="p-4 text-sm text-slate-600">{enrolment.cohort_id || '—'}</td>
                   <td className="p-4">
-                    <Badge variant={STATUS_VARIANTS[enrolment.status]}>
-                      {STATUS_LABELS[enrolment.status]}
+                    <Badge variant={STATUS_VARIANTS[enrolment.status as EnrolmentStatus]}>
+                      {STATUS_LABELS[enrolment.status as EnrolmentStatus]}
                     </Badge>
                   </td>
                   <td className="p-4 text-sm text-slate-500">
@@ -248,6 +239,7 @@ export function AdminEnrolmentsPage() {
         onDismiss={() => setOpen(false)}
         title={editing ? 'Edit enrolment' : 'New enrolment'}
         description={editing ? 'Update enrolment details.' : 'Create a new student enrolment.'}
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => { e.preventDefault(); saveEnrolment() }}>
           <div className="space-y-4">

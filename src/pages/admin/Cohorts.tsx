@@ -2,7 +2,7 @@ import * as React from 'react'
 import { Plus, Trash2, Save } from 'lucide-react'
 import { PageLayout, PageHeader } from '@/components/layouts'
 import { Button } from '@/components/ui/Button'
-import { Input, Textarea } from '@/components/ui/Input'
+import { Input, Select } from '@/components/ui/Input'
 import { Badge, Alert } from '@/components/ui/Badge'
 import { Dialog } from '@/components/ui/Dialog'
 import { Card } from '@/components/ui/Card'
@@ -11,9 +11,9 @@ import {
   createCohort,
   updateCohort,
   deleteCohort,
+  getAdminProgrammes,
 } from '@/lib/data'
 import type { Database } from '@/lib/database'
-import { MockIndicator } from '@/components/ui/MockIndicator'
 
 type Cohort = Database['public']['Tables']['cohorts']['Row']
 type CohortStatus = Cohort['status']
@@ -32,11 +32,64 @@ interface CohortFormData {
   end_date: string | null
   capacity: number | null
   status: CohortStatus
-  schedule_json: string
+  schedule_days: string[]
+  schedule_start_time: string
+  schedule_end_time: string
+  schedule_timezone: string
+  schedule_cadence: 'daily' | 'weekly' | 'biweekly' | 'custom'
+}
+
+const DAYS_OF_WEEK = [
+  { value: 'monday', label: 'Monday' },
+  { value: 'tuesday', label: 'Tuesday' },
+  { value: 'wednesday', label: 'Wednesday' },
+  { value: 'thursday', label: 'Thursday' },
+  { value: 'friday', label: 'Friday' },
+  { value: 'saturday', label: 'Saturday' },
+  { value: 'sunday', label: 'Sunday' },
+]
+
+const TIMEZONES = [
+  { value: 'Africa/Lagos', label: 'West Africa Time (WAT)' },
+  { value: 'Africa/Nairobi', label: 'East Africa Time (EAT)' },
+  { value: 'UTC', label: 'Coordinated Universal Time (UTC)' },
+]
+
+function scheduleToJson(form: CohortFormData): unknown {
+  return {
+    days: form.schedule_days,
+    start_time: form.schedule_start_time,
+    end_time: form.schedule_end_time,
+    timezone: form.schedule_timezone,
+    cadence: form.schedule_cadence,
+  }
+}
+
+function jsonToSchedule(raw: unknown): Partial<CohortFormData> {
+  const safe: Record<string, unknown> = {}
+  try {
+    const parsed = typeof raw === 'string' ? JSON.parse(raw) : (raw ?? {})
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      Object.assign(safe, parsed)
+    }
+  } catch {
+    // Keep empty safe object on parse failure
+  }
+  return {
+    schedule_days: Array.isArray(safe.days) ? (safe.days as string[]) : [],
+    schedule_start_time: typeof safe.start_time === 'string' ? (safe.start_time as string) : '09:00',
+    schedule_end_time: typeof safe.end_time === 'string' ? (safe.end_time as string) : '17:00',
+    schedule_timezone: typeof safe.timezone === 'string' ? (safe.timezone as string) : 'UTC',
+    schedule_cadence:
+      safe.cadence === 'daily' || safe.cadence === 'weekly' || safe.cadence === 'biweekly' || safe.cadence === 'custom'
+        ? (safe.cadence as 'daily' | 'weekly' | 'biweekly' | 'custom')
+        : 'weekly',
+  }
 }
 
 export function AdminCohortsPage() {
   const [cohorts, setCohorts] = React.useState<Cohort[]>([])
+  const [programmes, setProgrammes] = React.useState<{ id: string; title: string }[]>([])
   const [loading, setLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [open, setOpen] = React.useState(false)
@@ -49,7 +102,11 @@ export function AdminCohortsPage() {
     end_date: null,
     capacity: null,
     status: 'open',
-    schedule_json: '{}',
+    schedule_days: [],
+    schedule_start_time: '09:00',
+    schedule_end_time: '17:00',
+    schedule_timezone: 'UTC',
+    schedule_cadence: 'weekly',
   })
   const [formErrors, setFormErrors] = React.useState<Record<string, string>>({})
   const [saving, setSaving] = React.useState(false)
@@ -62,8 +119,16 @@ export function AdminCohortsPage() {
     setLoading(true)
     setError(null)
     try {
-      const { cohorts: data } = await getCohorts()
-      setCohorts(data)
+      const [cohortsResult, programmesResult] = await Promise.all([
+        getCohorts(),
+        getAdminProgrammes(),
+      ])
+      setCohorts(cohortsResult.cohorts)
+      if (programmesResult.error) {
+        setError(programmesResult.error)
+        return
+      }
+      setProgrammes(programmesResult.programmes.map((p) => ({ id: p.id, title: p.title })))
     } catch {
       setError('Failed to load cohorts.')
     } finally {
@@ -81,7 +146,11 @@ export function AdminCohortsPage() {
       end_date: null,
       capacity: null,
       status: 'open',
-      schedule_json: '{}',
+      schedule_days: [],
+      schedule_start_time: '09:00',
+      schedule_end_time: '17:00',
+      schedule_timezone: 'UTC',
+      schedule_cadence: 'weekly',
     })
     setFormErrors({})
     setOpen(true)
@@ -89,6 +158,7 @@ export function AdminCohortsPage() {
 
   function openEdit(cohort: Cohort) {
     setEditing(cohort)
+    const schedule = jsonToSchedule(cohort.schedule_json)
     setForm({
       programme_id: cohort.programme_id,
       name: cohort.name,
@@ -97,7 +167,11 @@ export function AdminCohortsPage() {
       end_date: cohort.end_date ?? null,
       capacity: cohort.capacity ?? null,
       status: cohort.status,
-      schedule_json: typeof cohort.schedule_json === 'string' ? cohort.schedule_json : JSON.stringify(cohort.schedule_json ?? {}),
+      schedule_days: schedule.schedule_days ?? [],
+      schedule_start_time: schedule.schedule_start_time ?? '09:00',
+      schedule_end_time: schedule.schedule_end_time ?? '17:00',
+      schedule_timezone: schedule.schedule_timezone ?? 'UTC',
+      schedule_cadence: schedule.schedule_cadence ?? 'weekly',
     })
     setFormErrors({})
     setOpen(true)
@@ -116,13 +190,6 @@ export function AdminCohortsPage() {
       setFormErrors({ ...formErrors, slug: 'Use lowercase, numbers, and hyphens only' })
       return
     }
-    let parsedSchedule: unknown
-    try {
-      parsedSchedule = form.schedule_json ? JSON.parse(form.schedule_json) : {}
-    } catch {
-      setFormErrors({ ...formErrors, schedule_json: 'Invalid JSON' })
-      return
-    }
     setSaving(true)
     try {
       const payload = {
@@ -133,7 +200,7 @@ export function AdminCohortsPage() {
         end_date: form.end_date,
         capacity: form.capacity,
         status: form.status,
-        schedule_json: parsedSchedule,
+        schedule_json: scheduleToJson(form),
         capacity_checked: false,
       }
       if (editing) {
@@ -164,9 +231,13 @@ export function AdminCohortsPage() {
 
   async function removeCohort(cohort: Cohort) {
     if (!window.confirm(`Archive cohort "${cohort.name}"?`)) return
-    const { error } = await deleteCohort(cohort.id)
-    if (error) setError(error)
-    else await loadCohorts()
+    try {
+      const { error } = await deleteCohort(cohort.id)
+      if (error) throw new Error(error)
+      await loadCohorts()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to archive cohort.')
+    }
   }
 
   if (loading) {
@@ -234,7 +305,7 @@ export function AdminCohortsPage() {
               <div className="grid grid-cols-2 gap-2 text-sm mb-3">
                 <div>
                   <p className="text-xs text-slate-500">Programme</p>
-                  <p className="text-slate-900">{cohort.programme_id}</p>
+                  <p className="text-slate-900 truncate">{programmes.find((p) => p.id === cohort.programme_id)?.title ?? cohort.programme_id}</p>
                 </div>
                 <div>
                   <p className="text-xs text-slate-500">Starts</p>
@@ -279,17 +350,22 @@ export function AdminCohortsPage() {
         onDismiss={() => setOpen(false)}
         title={editing ? 'Edit cohort' : 'New cohort'}
         description={editing ? 'Update cohort details.' : 'Create a new student cohort.'}
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => { e.preventDefault(); saveCohort() }}>
           <div className="space-y-4">
-            <Input
-              label="Programme ID"
+            <Select
+              label="Programme"
               required
               value={form.programme_id}
               onChange={(e) => setForm({ ...form, programme_id: e.target.value })}
               error={formErrors.programme_id}
-              helperText="ID of the programme this cohort belongs to"
-            />
+            >
+              <option value="">Select a programme</option>
+              {programmes.map((p) => (
+                <option key={p.id} value={p.id}>{p.title}</option>
+              ))}
+            </Select>
             <Input
               label="Name"
               required
@@ -333,15 +409,69 @@ export function AdminCohortsPage() {
                 onChange={(e) => setForm({ ...form, status: e.target.value as CohortStatus })}
               />
             </div>
-            <Textarea
-              label="Schedule (JSON)"
-              value={form.schedule_json}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                setForm({ ...form, schedule_json: e.target.value })
-              }
-              error={formErrors.schedule_json}
-              helperText="Cohort schedule (start/end dates, session cadence) as JSON"
-            />
+            <fieldset className="border border-slate-200 rounded-lg p-4">
+              <legend className="text-xs font-semibold text-slate-600 px-2">Session schedule</legend>
+              <div className="mt-3 space-y-3">
+                <p className="text-xs text-slate-500">Days of week</p>
+                <div className="grid grid-cols-7 gap-1">
+                  {DAYS_OF_WEEK.map((day) => (
+                    <button
+                      key={day.value}
+                      type="button"
+                      onClick={() => {
+                        const next = form.schedule_days.includes(day.value)
+                          ? form.schedule_days.filter((d) => d !== day.value)
+                          : [...form.schedule_days, day.value]
+                        setForm({ ...form, schedule_days: next })
+                      }}
+                      aria-pressed={form.schedule_days.includes(day.value)}
+                      className={`flex flex-col items-center gap-1 px-2 py-2 rounded-lg border text-sm transition-colors ${
+                        form.schedule_days.includes(day.value)
+                          ? 'bg-warm-100 border-warm-500 text-warm-800'
+                          : 'bg-white border-slate-300 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      <span className="text-xs">{day.label.slice(0, 2)}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <Input
+                    label="Start time"
+                    type="time"
+                    value={form.schedule_start_time}
+                    onChange={(e) => setForm({ ...form, schedule_start_time: e.target.value })}
+                  />
+                  <Input
+                    label="End time"
+                    type="time"
+                    value={form.schedule_end_time}
+                    onChange={(e) => setForm({ ...form, schedule_end_time: e.target.value })}
+                  />
+                  <Select
+                    label="Timezone"
+                    value={form.schedule_timezone}
+                    onChange={(e) => setForm({ ...form, schedule_timezone: e.target.value })}
+                  >
+                    {TIMEZONES.map((tz) => (
+                      <option key={tz.value} value={tz.value}>
+                        {tz.label}
+                      </option>
+                    ))}
+                  </Select>
+                  <Select
+                    label="Cadence"
+                    value={form.schedule_cadence}
+                    onChange={(e) => setForm({ ...form, schedule_cadence: e.target.value as CohortFormData['schedule_cadence'] })}
+                  >
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="biweekly">Biweekly</option>
+                    <option value="custom">Custom</option>
+                  </Select>
+                </div>
+              </div>
+            </fieldset>
           </div>
           <div className="mt-6 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)}>
@@ -354,7 +484,6 @@ export function AdminCohortsPage() {
         </form>
       </Dialog>
 
-      <MockIndicator message="Preview mode — cohort data is mock." />
     </PageLayout>
   )
 }

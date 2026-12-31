@@ -23,6 +23,7 @@ import {
 
 import { SEO } from '@/components/ui/SEO'
 import { MockIndicator } from '@/components/ui/MockIndicator'
+import { AnnouncementFlash } from '@/components/ui/AnnouncementFlash'
 import { supabase, isSupabaseReady } from '@/lib/supabase'
 
 interface ProgrammeRow {
@@ -243,6 +244,7 @@ export function HomePage() {
 
   return (
     <main className="overflow-x-clip bg-white text-[#152238]">
+      <AnnouncementFlash />
       <SEO
         title="IDPPAG Academy | Professional Education in Digital Trust"
         description="Develop professional knowledge and practical capabilities in data protection and privacy, AI governance, and cybersecurity and GRC."

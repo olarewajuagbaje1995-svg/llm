@@ -18,7 +18,6 @@ import {
   deleteChallengeTask,
 } from '@/lib/data'
 import type { Database } from '@/lib/database'
-import { MockIndicator } from '@/components/ui/MockIndicator'
 
 type Challenge = Database['public']['Tables']['challenges']['Row']
 type ChallengeTask = Database['public']['Tables']['challenge_tasks']['Row']
@@ -188,9 +187,13 @@ export function AdminChallengesPage() {
 
   async function removeChallenge(challenge: Challenge) {
     if (!window.confirm(`Archive challenge "${challenge.title}"?`)) return
-    const { error } = await deleteChallenge(challenge.id)
-    if (error) setError(error)
-    else await loadChallenges()
+    try {
+      const { error } = await deleteChallenge(challenge.id)
+      if (error) throw new Error(error)
+      await loadChallenges()
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to archive challenge.')
+    }
   }
 
   async function openTaskCreate(challenge: Challenge) {
@@ -256,9 +259,13 @@ export function AdminChallengesPage() {
 
   async function removeTask(task: ChallengeTask) {
     if (!window.confirm(`Remove task "Day ${task.day_number} - ${task.title}"?`)) return
-    const { error } = await deleteChallengeTask(task.id)
-    if (error) setError(error)
-    else await loadTasks(selectedChallenge as Challenge)
+    try {
+      const { error } = await deleteChallengeTask(task.id)
+      if (error) throw new Error(error)
+      await loadTasks(selectedChallenge as Challenge)
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Failed to remove task.')
+    }
   }
 
   if (loading) {
@@ -429,6 +436,7 @@ export function AdminChallengesPage() {
         onDismiss={() => setOpen(false)}
         title={editing ? 'Edit challenge' : 'New challenge'}
         description={editing ? 'Update challenge details.' : 'Create a new 30-day challenge.'}
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => { e.preventDefault(); saveChallenge() }}>
           <div className="space-y-4">
@@ -507,6 +515,7 @@ export function AdminChallengesPage() {
         onDismiss={() => setTaskOpen(false)}
         title={editingTask ? 'Edit task' : 'New task'}
         description={`Daily task for ${selectedChallenge?.title}`}
+        className="max-w-2xl"
       >
         <form onSubmit={(e) => { e.preventDefault(); saveTask() }}>
           <div className="space-y-4">
@@ -561,7 +570,6 @@ export function AdminChallengesPage() {
         </form>
       </Dialog>
 
-      <MockIndicator message="Preview mode — challenge data is mock." />
     </PageLayout>
   )
 }
